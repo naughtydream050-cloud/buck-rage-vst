@@ -30,10 +30,11 @@ private:
     class KnobRegion;
     class BpmRegion;
     class XYRegion;
+    class ProjectPresetLookAndFeel;
     ToyotomiHideyoshiAudioProcessor& processor;
     // Editor-local controls: recording must never be restored from a project.
     bool xyRecording = false, xyRecordingHasPoint = false;
-    int xyPressedButton = -1;
+    int hoveredControlButton = -1, pressedControlButton = -1;
     int xyRecordingBar = PluginStateModel::kNoSelectedBar;
     double xyRecordingStartMilliseconds = 0.0;
     std::unique_ptr<Surface> surface;
@@ -42,6 +43,7 @@ private:
     std::array<std::unique_ptr<KnobRegion>, 3> knobs;
     std::unique_ptr<BpmRegion> bpmInput;
     std::unique_ptr<juce::TextEditor> bpmEditor;
+    std::unique_ptr<ProjectPresetLookAndFeel> projectPresetLookAndFeel;
     std::unique_ptr<XYRegion> xyInput;
     void toggleXYRecording();
     void stopXYRecording();
@@ -53,6 +55,6 @@ private:
     void stepProjectPreset (int direction);
     void timerCallback() override;
     void addImageHit (juce::Rectangle<int>, std::function<void()>);
-    void addXYButtonImageHit (juce::Rectangle<int>, int, std::function<void()>);
+    void addControlButtonImageHit (juce::Rectangle<int>, int, std::function<void()>);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ToyotomiHideyoshiAudioProcessorEditorV2)
 };

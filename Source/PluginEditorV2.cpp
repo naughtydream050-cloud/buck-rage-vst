@@ -89,8 +89,9 @@ juce::Rectangle<int> cellBounds (int index)
 }
 
 enum CellState { normalState, selectedState, playingState, selectedPlayingState };
-enum XYButtonState { xyNormalState, xyPressedState, xyActiveState };
-enum XYButtonId { xyRecordButton, xyClearButton, xyResetViewButton, xyNoButton = -1 };
+enum ControlButtonState { controlNormalState, controlHoverState, controlPressedState };
+enum ControlButtonId { presetPreviousButton, presetNextButton, xyRecordButton, xyClearButton, xyResetViewButton,
+                       noControlButton = -1 };
 
 CellState resolveCellState (bool selected, bool playing) noexcept
 {
@@ -165,8 +166,9 @@ struct V2AssetCatalog final
     std::array<juce::Image, 10> barMinis;
     std::array<std::array<juce::Image, 2>, 10> presets;
     std::array<std::array<juce::Image, 2>, 5> lengths;
-    std::array<std::array<juce::Image, 3>, 3> xyButtons;
-    bool barMapValid = true, xyButtonAssetsValid = true;
+    std::array<std::array<juce::Image, 3>, 5> controlButtons;
+    juce::Image recActiveButton;
+    bool barMapValid = true, controlButtonAssetsValid = true;
 
     void load (juce::Image& destination, const juce::String& name, juce::Rectangle<int> bounds)
     {
@@ -182,12 +184,12 @@ struct V2AssetCatalog final
         return valid;
     }
 
-    void loadXYButton (XYButtonId button, XYButtonState state, const juce::String& name,
-                       juce::Rectangle<int> bounds)
+    void loadControlButton (ControlButtonId button, ControlButtonState state, const juce::String& name,
+                            juce::Rectangle<int> bounds)
     {
-        auto& image = xyButtons[(size_t) button][(size_t) state];
+        auto& image = controlButtons[(size_t) button][(size_t) state];
         image = readAsset (name);
-        xyButtonAssetsValid = xyButtonAssetsValid && hasNativeSize (image, bounds);
+        controlButtonAssetsValid = controlButtonAssetsValid && hasNativeSize (image, bounds);
     }
 
     void loadBarMapContract()
@@ -263,16 +265,20 @@ struct V2AssetCatalog final
         load (parameterReadoutBackings[1], "toy_display_pitch_readout_backing.png", GeneratedLayout::pitchReadoutBounds());
         load (parameterReadoutBackings[2], "toy_display_depth_readout_backing.png", GeneratedLayout::depthReadoutBounds());
         nativeDisplay.load();
-        const std::array<juce::Rectangle<int>, 3> xyBounds {{ GeneratedLayout::xyRecBounds(),
-            GeneratedLayout::xyClearBounds(), GeneratedLayout::xyResetViewBounds() }};
-        const std::array<const char*, 3> xyNames {{ "rec", "clear", "reset_view" }};
-        const std::array<const char*, 3> xyStates {{ "normal", "pressed", "active" }};
-        for (int button = 0; button < 3; ++button)
+        const std::array<juce::Rectangle<int>, 5> controlBounds {{ GeneratedLayout::presetPrevBounds(),
+            GeneratedLayout::presetNextBounds(), GeneratedLayout::xyRecBounds(), GeneratedLayout::xyClearBounds(),
+            GeneratedLayout::xyResetViewBounds() }};
+        const std::array<const char*, 5> controlNames {{ "prev", "next", "rec", "clear", "reset_view" }};
+        const std::array<const char*, 3> controlStates {{ "normal", "hover", "pressed" }};
+        for (int button = 0; button < 5; ++button)
             for (int state = 0; state < 3; ++state)
-                loadXYButton ((XYButtonId) button, (XYButtonState) state,
-                              "xy_" + juce::String (xyNames[(size_t) button]) + "_"
-                                  + juce::String (xyStates[(size_t) state]) + ".png",
-                              xyBounds[(size_t) button]);
+                loadControlButton ((ControlButtonId) button, (ControlButtonState) state,
+                                   "control_polish_" + juce::String (controlNames[(size_t) button]) + "_"
+                                       + juce::String (controlStates[(size_t) state]) + ".png",
+                                   controlBounds[(size_t) button]);
+        recActiveButton = readAsset ("control_polish_rec_active.png");
+        controlButtonAssetsValid = controlButtonAssetsValid
+                                  && hasNativeSize (recActiveButton, GeneratedLayout::xyRecBounds());
     }
 };
 }
@@ -280,24 +286,62 @@ struct V2AssetCatalog final
 class ToyotomiHideyoshiAudioProcessorEditorV2::HitRegion final : public juce::Component
 {
 public:
-    HitRegion (std::function<void()> downCallback, std::function<void()> upCallback = {})
-        : down (std::move (downCallback)), up (std::move (upCallback)) { setOpaque (false); }
-    void mouseDown (const juce::MouseEvent&) override { if (down) down(); }
-    void mouseUp (const juce::MouseEvent&) override { if (up) up(); }
+    HitRegion (std::function<void()> downCallback, std::function<void()> upCallback = {},
+               std::function<void (ControlButtonState)> visualCallback = {}, bool actionOnRelease = false)
+        : down (std::move (downCallback)), up (std::move (upCallback)), visual (std::move (visualCallback)), releaseAction (actionOnRelease)
+    {
+        setOpaque (false);
+    }
+    void mouseDown (const juce::MouseEvent& event) override { beginPress (getLocalBounds().contains (event.getPosition())); }
+    void mouseUp (const juce::MouseEvent& event) override { endPress (getLocalBounds().contains (event.getPosition())); }
+    void mouseEnter (const juce::MouseEvent&) override { setHovered (true); }
+    void mouseExit (const juce::MouseEvent&) override { setHovered (false); if (releaseAction && armed) setPressedVisual (false); }
+    void focusLost (juce::Component::FocusChangeType) override { endPress (false); setHovered (false); }
+    void mouseDrag (const juce::MouseEvent& event) override
+    {
+        if (releaseAction && armed) setPressedVisual (getLocalBounds().contains (event.getPosition()));
+    }
     bool pressAt (juce::Point<int> point)
     {
         if (! getBounds().contains (point)) return false;
-        if (down) down();
+        beginPress (true);
         return true;
     }
     bool releaseAt (juce::Point<int> point)
     {
-        if (! getBounds().contains (point)) return false;
-        if (up) up();
-        return true;
+        const auto inside = getBounds().contains (point);
+        const auto wasArmed = armed;
+        endPress (inside);
+        return releaseAction ? wasArmed && inside : inside;
     }
 private:
+    void beginPress (bool inside)
+    {
+        if (! inside) return;
+        armed = true;
+        if (releaseAction) setPressedVisual (true);
+        else if (down) down();
+    }
+    void endPress (bool inside)
+    {
+        const auto activate = armed && inside;
+        armed = false;
+        if (releaseAction) setPressedVisual (false);
+        if (releaseAction ? activate : inside) if (up) up();
+    }
+    void setHovered (bool isHovered)
+    {
+        hovered = isHovered;
+        if (visual) visual (pressedVisual ? controlPressedState : hovered ? controlHoverState : controlNormalState);
+    }
+    void setPressedVisual (bool isPressed)
+    {
+        pressedVisual = isPressed;
+        if (visual) visual (pressedVisual ? controlPressedState : hovered ? controlHoverState : controlNormalState);
+    }
     std::function<void()> down, up;
+    std::function<void (ControlButtonState)> visual;
+    bool releaseAction = false, armed = false, hovered = false, pressedVisual = false;
 };
 
 class ToyotomiHideyoshiAudioProcessorEditorV2::KnobRegion final : public juce::Component
@@ -360,6 +404,70 @@ public:
 private:
     std::function<void(juce::Point<float>)> update;
     std::function<void()> showMenu;
+};
+
+class ToyotomiHideyoshiAudioProcessorEditorV2::ProjectPresetLookAndFeel final : public juce::LookAndFeel_V4
+{
+public:
+    juce::Font getPopupMenuFont() override
+    {
+        return juce::Font ("Bahnschrift SemiCondensed", 15.0f, juce::Font::bold);
+    }
+
+    void drawPopupMenuBackgroundWithOptions (juce::Graphics& g, int width, int height,
+                                             const juce::PopupMenu::Options&) override
+    {
+        g.fillAll (juce::Colour (0xff0a0b0c));
+        g.setColour (juce::Colour (0xff9b7425));
+        g.drawRect (0, 0, width, height, 1);
+        g.setColour (juce::Colour (0x557f5a1b));
+        g.drawRect (2, 2, width - 4, height - 4, 1);
+    }
+
+    void drawPopupMenuItem (juce::Graphics& g, const juce::Rectangle<int>& area,
+                            bool isSeparator, bool isActive, bool isHighlighted, bool isTicked, bool hasSubMenu,
+                            const juce::String& text, const juce::String& shortcutKeyText,
+                            const juce::Drawable* icon, const juce::Colour* textColour) override
+    {
+        juce::ignoreUnused (shortcutKeyText, icon, textColour);
+        if (isSeparator)
+        {
+            g.setColour (juce::Colour (0xff5f4a22));
+            g.fillRect (area.reduced (8, area.getHeight() / 2).withHeight (1));
+            return;
+        }
+
+        auto body = area.reduced (3, 1);
+        if (isHighlighted && isActive)
+        {
+            g.setColour (juce::Colour (0xff6d4e15));
+            g.fillRect (body);
+            g.setColour (juce::Colour (0xffe1b84e));
+            g.drawRect (body, 1);
+        }
+        if (isTicked)
+        {
+            g.setColour (juce::Colour (0xffffc652));
+            g.fillRect (body.removeFromLeft (3));
+        }
+        g.setColour (isActive ? juce::Colour (0xffefe6d3) : juce::Colour (0xff78736a));
+        g.setFont (getPopupMenuFont());
+        g.drawFittedText (text, area.reduced (13, 0), juce::Justification::centredLeft, 1, 0.86f);
+        if (hasSubMenu)
+        {
+            g.setColour (juce::Colour (0xffd1a540));
+            juce::Path arrow; const auto x = (float) area.getRight() - 12.0f; const auto y = (float) area.getCentreY();
+            arrow.startNewSubPath (x - 3.0f, y - 4.0f); arrow.lineTo (x + 2.0f, y); arrow.lineTo (x - 3.0f, y + 4.0f);
+            g.strokePath (arrow, juce::PathStrokeType (1.2f));
+        }
+    }
+
+    void getIdealPopupMenuItemSize (const juce::String&, bool isSeparator, int standardMenuItemHeight,
+                                    int& idealWidth, int& idealHeight) override
+    {
+        idealWidth = 155;
+        idealHeight = isSeparator ? 5 : juce::jmax (29, standardMenuItemHeight);
+    }
 };
 
 // Same ownership pattern as Buck Raw Shit's StereoMeter: one child owns the
@@ -454,9 +562,9 @@ class ToyotomiHideyoshiAudioProcessorEditorV2::Surface final : public juce::Comp
 {
 public:
     Surface (ToyotomiHideyoshiAudioProcessor& source, const bool& recordingState,
-             const int& pressedButtonState)
-        : processor (source), xyRecording (recordingState), xyPressedButton (pressedButtonState) {}
-    bool barMapAssetsReady() const { return assets.barMapValid && assets.xyButtonAssetsValid; }
+             const int& hoveredButtonState, const int& pressedButtonState)
+        : processor (source), xyRecording (recordingState), hoveredButton (hoveredButtonState), pressedButton (pressedButtonState) {}
+    bool barMapAssetsReady() const { return assets.barMapValid && assets.controlButtonAssetsValid; }
     void selectTab (int index)
     {
         tabHighlight = juce::jlimit (0, 3, index);
@@ -506,6 +614,16 @@ public:
             drawNative (g, assets.lengths[(size_t) index][hasSelection && index == (int) slot.length ? 1 : 0], kLengths[(size_t) index]);
 
         drawNative (g, ui.bypass ? assets.bypassOn : assets.bypassOff, { 931, 14, 80, 31 });
+        const auto controlStateFor = [this] (int button)
+        {
+            return pressedButton == button ? controlPressedState
+                 : hoveredButton == button ? controlHoverState
+                                           : controlNormalState;
+        };
+        drawNative (g, assets.controlButtons[(size_t) presetPreviousButton][(size_t) controlStateFor (presetPreviousButton)],
+                    GeneratedLayout::presetPrevBounds());
+        drawNative (g, assets.controlButtons[(size_t) presetNextButton][(size_t) controlStateFor (presetNextButton)],
+                    GeneratedLayout::presetNextBounds());
         const auto hostSync = processor.isHostSyncEnabled();
         drawNative (g, assets.headerBpmBacking, GeneratedLayout::bpmValueBounds());
         drawNativeValue (g, assets.nativeDisplay, juce::String (processor.getEffectiveBpm(), 2),
@@ -604,21 +722,23 @@ public:
             g.restoreState();
         }
 
-        const std::array<juce::Rectangle<int>, 3> xyBounds {{ GeneratedLayout::xyRecBounds(),
-            GeneratedLayout::xyClearBounds(), GeneratedLayout::xyResetViewBounds() }};
-        for (int button = 0; button < 3; ++button)
+        const std::array<juce::Rectangle<int>, 3> xyBounds {{ GeneratedLayout::xyRecBounds(), GeneratedLayout::xyClearBounds(), GeneratedLayout::xyResetViewBounds() }};
+        for (int xyIndex = 0; xyIndex < 3; ++xyIndex)
         {
+            const auto button = xyRecordButton + xyIndex;
             const auto active = button == xyRecordButton && xyRecording;
-            const auto state = xyPressedButton == button ? xyPressedState
-                             : active ? xyActiveState : xyNormalState;
-            drawNative (g, assets.xyButtons[(size_t) button][(size_t) state], xyBounds[(size_t) button]);
+            const auto& image = active && pressedButton != button
+                              ? assets.recActiveButton
+                              : assets.controlButtons[(size_t) button][(size_t) controlStateFor (button)];
+            drawNative (g, image, xyBounds[(size_t) xyIndex]);
         }
     }
 
 private:
     ToyotomiHideyoshiAudioProcessor& processor;
     const bool& xyRecording;
-    const int& xyPressedButton;
+    const int& hoveredButton;
+    const int& pressedButton;
     int tabHighlight = -1;
     V2AssetCatalog assets;
 };
@@ -626,7 +746,8 @@ private:
 ToyotomiHideyoshiAudioProcessorEditorV2::ToyotomiHideyoshiAudioProcessorEditorV2 (ToyotomiHideyoshiAudioProcessor& source)
     : AudioProcessorEditor (&source), processor (source)
 {
-    surface = std::make_unique<Surface> (processor, xyRecording, xyPressedButton);
+    projectPresetLookAndFeel = std::make_unique<ProjectPresetLookAndFeel>();
+    surface = std::make_unique<Surface> (processor, xyRecording, hoveredControlButton, pressedControlButton);
     addAndMakeVisible (*surface);
     surface->setInterceptsMouseClicks (false, false);
     outputMeter = std::make_unique<OutputMeter> (processor);
@@ -644,12 +765,12 @@ ToyotomiHideyoshiAudioProcessorEditorV2::ToyotomiHideyoshiAudioProcessorEditorV2
     addImageHit ({ 931, 14, 80, 31 }, [this] { auto& state = processor.getStateModel(); state.setBypass (! state.getUiState().bypass); });
     addImageHit (GeneratedLayout::hostSyncBounds(), [this] { processor.setHostSyncEnabled (! processor.isHostSyncEnabled()); });
     addImageHit (GeneratedLayout::presetSelectorBounds(), [this] { showProjectPresetMenu(); });
-    addImageHit (GeneratedLayout::presetPrevBounds(), [this] { stepProjectPreset (-1); });
-    addImageHit (GeneratedLayout::presetNextBounds(), [this] { stepProjectPreset (1); });
-    addXYButtonImageHit (GeneratedLayout::xyRecBounds(), xyRecordButton, [this] { toggleXYRecording(); });
-    addXYButtonImageHit (GeneratedLayout::xyClearBounds(), xyClearButton, [this] { processor.getStateModel().clearSelectedBarXYMotion(); });
-    addXYButtonImageHit (GeneratedLayout::xyResetViewBounds(), xyResetViewButton,
-                         [this] { processor.getStateModel().resetSelectedBarXYPosition(); });
+    addControlButtonImageHit (GeneratedLayout::presetPrevBounds(), presetPreviousButton, [this] { stepProjectPreset (-1); });
+    addControlButtonImageHit (GeneratedLayout::presetNextBounds(), presetNextButton, [this] { stepProjectPreset (1); });
+    addControlButtonImageHit (GeneratedLayout::xyRecBounds(), xyRecordButton, [this] { toggleXYRecording(); });
+    addControlButtonImageHit (GeneratedLayout::xyClearBounds(), xyClearButton, [this] { processor.getStateModel().clearSelectedBarXYMotion(); });
+    addControlButtonImageHit (GeneratedLayout::xyResetViewBounds(), xyResetViewButton,
+                              [this] { processor.getStateModel().resetSelectedBarXYPosition(); });
 
     for (int index = 0; index < 3; ++index)
     {
@@ -674,7 +795,11 @@ ToyotomiHideyoshiAudioProcessorEditorV2::ToyotomiHideyoshiAudioProcessorEditorV2
     startTimerHz (30);
 }
 
-ToyotomiHideyoshiAudioProcessorEditorV2::~ToyotomiHideyoshiAudioProcessorEditorV2() { stopXYRecording(); }
+ToyotomiHideyoshiAudioProcessorEditorV2::~ToyotomiHideyoshiAudioProcessorEditorV2()
+{
+    juce::PopupMenu::dismissAllActiveMenus();
+    stopXYRecording();
+}
 
 bool ToyotomiHideyoshiAudioProcessorEditorV2::hasValidBarMapAssets() const { return surface != nullptr && surface->barMapAssetsReady(); }
 void ToyotomiHideyoshiAudioProcessorEditorV2::debugSetOutputMeterDb (float left, float right) { outputMeter->setLevelsForVisualTest (left, right); }
@@ -755,9 +880,10 @@ bool ToyotomiHideyoshiAudioProcessorEditorV2::debugMouseDownAt (juce::Point<int>
 }
 bool ToyotomiHideyoshiAudioProcessorEditorV2::debugMouseUpAt (juce::Point<int> point)
 {
+    auto handled = false;
     for (auto* hit : hitRegions)
-        if (hit->releaseAt (point)) return true;
-    return false;
+        handled = hit->releaseAt (point) || handled;
+    return handled;
 }
 void ToyotomiHideyoshiAudioProcessorEditorV2::paint (juce::Graphics& g) { juce::ignoreUnused (g); }
 void ToyotomiHideyoshiAudioProcessorEditorV2::resized()
@@ -810,18 +936,24 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::commitBpmTextEdit()
 void ToyotomiHideyoshiAudioProcessorEditorV2::showProjectPresetMenu()
 {
     juce::PopupMenu menu;
+    menu.setLookAndFeel (projectPresetLookAndFeel.get());
     const auto selected = processor.getStateModel().getUiState().projectPresetId == 0;
     menu.addItem (1, "Init", true, selected);
     menu.addItem (2, "BRAVO 1", true, processor.getStateModel().getUiState().projectPresetId == 1);
     menu.addItem (3, "BRAVO 2", true, processor.getStateModel().getUiState().projectPresetId == 2);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (
-                            localAreaToGlobal (GeneratedLayout::presetSelectorBounds())),
-                        [this] (int result)
+    const auto selector = GeneratedLayout::presetSelectorBounds();
+    const auto target = localAreaToGlobal ({ selector.getX(), selector.getBottom(), selector.getWidth(), 1 });
+    juce::Component::SafePointer<ToyotomiHideyoshiAudioProcessorEditorV2> safeEditor (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this)
+                            .withTargetScreenArea (target).withMinimumWidth (selector.getWidth()).withMaximumNumColumns (1),
+                        [safeEditor] (int result)
                         {
+                            if (safeEditor == nullptr || result == 0) return;
+                            auto& processor = safeEditor->processor;
                             if (result == 1) processor.getStateModel().setProjectPresetId (0);
                             else if (result == 2) processor.getStateModel().setProjectPresetId (1);
                             else if (result == 3) processor.getStateModel().setProjectPresetId (2);
-                            surface->repaint();
+                            safeEditor->surface->repaint();
                         });
 }
 
@@ -842,17 +974,31 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::addImageHit (juce::Rectangle<int> 
     hitRegions.add (hit);
 }
 
-void ToyotomiHideyoshiAudioProcessorEditorV2::addXYButtonImageHit (juce::Rectangle<int> bounds, int button,
-                                                                     std::function<void()> fn)
+void ToyotomiHideyoshiAudioProcessorEditorV2::addControlButtonImageHit (juce::Rectangle<int> bounds, int button,
+                                                                          std::function<void()> fn)
 {
     auto* hit = new HitRegion (
-        [this, button, fn = std::move (fn)] () mutable
+        {},
+        [fn = std::move (fn)] () mutable { if (fn) fn(); },
+        [this, button] (ControlButtonState state)
         {
-            xyPressedButton = button;
-            if (fn) fn();
+            if (state == controlPressedState)
+            {
+                pressedControlButton = button;
+                hoveredControlButton = button;
+            }
+            else if (state == controlHoverState)
+            {
+                if (pressedControlButton == button) pressedControlButton = noControlButton;
+                hoveredControlButton = button;
+            }
+            else
+            {
+                if (pressedControlButton == button) pressedControlButton = noControlButton;
+                if (hoveredControlButton == button) hoveredControlButton = noControlButton;
+            }
             surface->repaint();
-        },
-        [this] { xyPressedButton = xyNoButton; surface->repaint(); });
+        }, true);
     hit->setBounds (bounds);
     addAndMakeVisible (hit);
     hitRegions.add (hit);
