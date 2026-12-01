@@ -942,7 +942,8 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::showProjectPresetMenu()
     menu.addItem (2, "BRAVO 1", true, processor.getStateModel().getUiState().projectPresetId == 1);
     menu.addItem (3, "BRAVO 2", true, processor.getStateModel().getUiState().projectPresetId == 2);
     const auto selector = GeneratedLayout::presetSelectorBounds();
-    const auto target = localAreaToGlobal ({ selector.getX(), selector.getBottom(), selector.getWidth(), 1 });
+    const juce::Rectangle<int> popupTarget { selector.getX(), selector.getBottom(), selector.getWidth(), 1 };
+    const auto target = localAreaToGlobal (popupTarget);
     juce::Component::SafePointer<ToyotomiHideyoshiAudioProcessorEditorV2> safeEditor (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this)
                             .withTargetScreenArea (target).withMinimumWidth (selector.getWidth()).withMaximumNumColumns (1),
