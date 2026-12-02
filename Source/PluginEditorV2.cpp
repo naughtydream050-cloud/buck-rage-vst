@@ -167,7 +167,7 @@ struct V2AssetCatalog final
     std::array<std::array<juce::Image, 2>, 10> presets;
     std::array<std::array<juce::Image, 2>, 5> lengths;
     std::array<std::array<juce::Image, 3>, 5> controlButtons;
-    juce::Image recActiveButton;
+    std::array<juce::Image, 3> recActiveButtons;
     bool barMapValid = true, controlButtonAssetsValid = true;
 
     void load (juce::Image& destination, const juce::String& name, juce::Rectangle<int> bounds)
@@ -270,15 +270,18 @@ struct V2AssetCatalog final
             GeneratedLayout::xyResetViewBounds() }};
         const std::array<const char*, 5> controlNames {{ "prev", "next", "rec", "clear", "reset_view" }};
         const std::array<const char*, 3> controlStates {{ "normal", "hover", "pressed" }};
-        for (int button = 0; button < 5; ++button)
-            for (int state = 0; state < 3; ++state)
+        for (int state = 0; state < 3; ++state)
+        {
+            const auto suffix = juce::String (controlStates[(size_t) state]);
+            for (int button = 0; button < 5; ++button)
                 loadControlButton ((ControlButtonId) button, (ControlButtonState) state,
-                                   "control_polish_" + juce::String (controlNames[(size_t) button]) + "_"
-                                       + juce::String (controlStates[(size_t) state]) + ".png",
+                                   "control_restoration_" + juce::String (controlNames[(size_t) button]) + "_"
+                                       + (button == xyRecordButton ? "idle_" : "") + suffix + ".png",
                                    controlBounds[(size_t) button]);
-        recActiveButton = readAsset ("control_polish_rec_active.png");
-        controlButtonAssetsValid = controlButtonAssetsValid
-                                  && hasNativeSize (recActiveButton, GeneratedLayout::xyRecBounds());
+            recActiveButtons[(size_t) state] = readAsset ("control_restoration_rec_active_" + suffix + ".png");
+            controlButtonAssetsValid = controlButtonAssetsValid
+                                      && hasNativeSize (recActiveButtons[(size_t) state], GeneratedLayout::xyRecBounds());
+        }
     }
 };
 }
@@ -727,9 +730,10 @@ public:
         {
             const auto button = xyRecordButton + xyIndex;
             const auto active = button == xyRecordButton && xyRecording;
-            const auto& image = active && pressedButton != button
-                              ? assets.recActiveButton
-                              : assets.controlButtons[(size_t) button][(size_t) controlStateFor (button)];
+            const auto state = controlStateFor (button);
+            const auto& image = active && button == xyRecordButton
+                              ? assets.recActiveButtons[(size_t) state]
+                              : assets.controlButtons[(size_t) button][(size_t) state];
             drawNative (g, image, xyBounds[(size_t) xyIndex]);
         }
     }

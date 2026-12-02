@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "canvas": [
+    1024,
+    683
+  ],
+  "faceplate": {
+    "file": "Resources\\ui-v2\\runtime-1024\\static\\static_faceplate_1024x683.png",
+    "sha256": "2cb9627a49ed1345d6f2c6c56bfa905b0f179d65c00f508f2b0ca7acd66ab6d6"
+  },
+  "controls": {
+    "prev": {
+      "bounds": [
+        862,
+        20,
+        29,
+        31
+      ],
+      "draw_bounds": [
+        862,
+        20,
+        29,
+        31
+      ],
+      "hit_bounds": [
+        862,
+        20,
+        29,
+        31
+      ],
+      "state_source": "hovered/pressed control",
+      "coverage": "opaque faceplate crop replaces the same mutable rectangle",
+      "states": {
+        "normal": {
+          "file": "control_restoration_prev_normal.png",
+          "sha256": "af4f416234613b2a877ce1905049d81769d2055f6c9a8395071ed38a88f079b4",
+          "rgba_size": [
+            29,
+            31
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "a17179778c9abc06a6338ce8aeb56e7e8e9b1bac7126f4bd181bf02d7b0d40b0",
+          "outer_edge_matches_normal": true
+        },
+        "hover": {
+          "file": "control_restoration_prev_hover.png",
+          "sha256": "61baf2dadc2b833fd70e7d9efecd889dbdcbb68065be4449cd22e174a48740d3",
+          "rgba_size": [
+            29,
+            31
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "a17179778c9abc06a6338ce8aeb56e7e8e9b1bac7126f4bd181bf02d7b0d40b0",
+          "outer_edge_matches_normal": true
+        },
+        "pressed": {
+          "file": "control_restoration_prev_pressed.png",
+          "sha256": "e0794670f09936c62ca1c1ea528cd2db886040de8d085884ed68b6f0189cfcd9",
+          "rgba_size": [
+            29,
+            31
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "a17179778c9abc06a6338ce8aeb56e7e8e9b1bac7126f4bd181bf02d7b0d40b0",
+          "outer_edge_matches_normal": true
+        }
+      }
+    },
+    "next": {
+      "bounds": [
+        894,
+        20,
+        29,
+        31
+      ],
+      "draw_bounds": [
+        894,
+        20,
+        29,
+        31
+      ],
+      "hit_bounds": [
+        894,
+        20,
+        29,
+        31
+      ],
+      "state_source": "hovered/pressed control",
+      "coverage": "opaque faceplate crop replaces the same mutable rectangle",
+      "states": {
+        "normal": {
+          "file": "control_restoration_next_normal.png",
+          "sha256": "dfb63400543bd276158f69e0da6e8c18886283d3a1543e636313354d60751ab3",
+          "rgba_size": [
+            29,
+            31
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "3801b8b65f5e414db746aeb39ffc284b1911f79af27b5752f0b565d53e16bc46",
+          "outer_edge_matches_normal": true
+        },
+        "hover": {
+          "file": "control_restoration_next_hover.png",
+          "sha256": "f0b747192b23647b158dc5ef8d45c9f04d441ffc95ff5a29e353638a85136937",
+          "rgba_size": [
+            29,
+            31
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "3801b8b65f5e414db746aeb39ffc284b1911f79af27b5752f0b565d53e16bc46",
+          "outer_edge_matches_normal": true
+        },
+        "pressed": {
+          "file": "control_restoration_next_pressed.png",
+          "sha256": "a39b29c27305d4c3c55be21a68e547528d27dc6c67b468719ffbb80beead8cc8",
+          "rgba_size": [
+            29,
+            31
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "3801b8b65f5e414db746aeb39ffc284b1911f79af27b5752f0b565d53e16bc46",
+          "outer_edge_matches_normal": true
+        }
+      }
+    },
+    "rec": {
+      "bounds": [
+        27,
+        600,
+        59,
+        23
+      ],
+      "draw_bounds": [
+        27,
+        600,
+        59,
+        23
+      ],
+      "hit_bounds": [
+        27,
+        600,
+        59,
+        23
+      ],
+      "state_source": "xyRecording",
+      "coverage": "opaque faceplate crop replaces the same mutable rectangle",
+      "states": {
+        "idle_normal": {
+          "file": "control_restoration_rec_idle_normal.png",
+          "sha256": "b52c8cabb201d40a62024285edaaa504934d324a3b7f4a16f0d0196088d88d08",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "678c0dd67e4cf261fc99f94c27edb31c42b16260abcbdf338fd18a428ae91cfe",
+          "outer_edge_matches_normal": true
+        },
+        "idle_hover": {
+          "file": "control_restoration_rec_idle_hover.png",
+          "sha256": "5d002c99114f7ca1f4317cf5c957b878816dc3a897159ee2df3fcb2bfae8f868",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "678c0dd67e4cf261fc99f94c27edb31c42b16260abcbdf338fd18a428ae91cfe",
+          "outer_edge_matches_normal": true
+        },
+        "idle_pressed": {
+          "file": "control_restoration_rec_idle_pressed.png",
+          "sha256": "38a6271cd9dcf6075f0c4a63ee7c9b7079288b0d664f7a57bb2e8dd7448769e9",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "678c0dd67e4cf261fc99f94c27edb31c42b16260abcbdf338fd18a428ae91cfe",
+          "outer_edge_matches_normal": true
+        },
+        "active_normal": {
+          "file": "control_restoration_rec_active_normal.png",
+          "sha256": "830a51da85685765217f2848b2157e5c608ec964fa9cb5f473df3541184e87a6",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "678c0dd67e4cf261fc99f94c27edb31c42b16260abcbdf338fd18a428ae91cfe",
+          "outer_edge_matches_normal": true
+        },
+        "active_hover": {
+          "file": "control_restoration_rec_active_hover.png",
+          "sha256": "def444e4bc6f608f010f14f36e6f5480252d74f6130de4a890b707354d7136d0",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "678c0dd67e4cf261fc99f94c27edb31c42b16260abcbdf338fd18a428ae91cfe",
+          "outer_edge_matches_normal": true
+        },
+        "active_pressed": {
+          "file": "control_restoration_rec_active_pressed.png",
+          "sha256": "2425cbe870f56db6435299807e3059fe78c28d535357fa40965cf6b967966a46",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "678c0dd67e4cf261fc99f94c27edb31c42b16260abcbdf338fd18a428ae91cfe",
+          "outer_edge_matches_normal": true
+        }
+      }
+    },
+    "clear": {
+      "bounds": [
+        95,
+        600,
+        59,
+        23
+      ],
+      "draw_bounds": [
+        95,
+        600,
+        59,
+        23
+      ],
+      "hit_bounds": [
+        95,
+        600,
+        59,
+        23
+      ],
+      "state_source": "hovered/pressed control",
+      "coverage": "opaque faceplate crop replaces the same mutable rectangle",
+      "states": {
+        "normal": {
+          "file": "control_restoration_clear_normal.png",
+          "sha256": "8eb51e53922e75e458feeec6aa26236f3a29ec86f797b0c1e83ed42ac9b28b3a",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "d84484f9ee7daa13f296e1ee186e8a6161282c22353f6d833e58f11fea805c1e",
+          "outer_edge_matches_normal": true
+        },
+        "hover": {
+          "file": "control_restoration_clear_hover.png",
+          "sha256": "3eef6e8c029ecc2acda6953381e576bed67c33dc192410c4f96f02ee4fed76b9",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "d84484f9ee7daa13f296e1ee186e8a6161282c22353f6d833e58f11fea805c1e",
+          "outer_edge_matches_normal": true
+        },
+        "pressed": {
+          "file": "control_restoration_clear_pressed.png",
+          "sha256": "56864c7e1bd799dc45c6970c15fc53857d1598d4ed66e857ffec53e22483f5ec",
+          "rgba_size": [
+            59,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "d84484f9ee7daa13f296e1ee186e8a6161282c22353f6d833e58f11fea805c1e",
+          "outer_edge_matches_normal": true
+        }
+      }
+    },
+    "reset_view": {
+      "bounds": [
+        159,
+        600,
+        82,
+        23
+      ],
+      "draw_bounds": [
+        159,
+        600,
+        82,
+        23
+      ],
+      "hit_bounds": [
+        159,
+        600,
+        82,
+        23
+      ],
+      "state_source": "hovered/pressed control",
+      "coverage": "opaque faceplate crop replaces the same mutable rectangle",
+      "states": {
+        "normal": {
+          "file": "control_restoration_reset_view_normal.png",
+          "sha256": "ca35d9e8d68e3c1595c0f8dea75db5011c310cc904445fc73af40d8025d1d61e",
+          "rgba_size": [
+            82,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "c76ecaa697efaaecc0ea5d9c803048a0e104a095d7cfa395519f045aadcd99a5",
+          "outer_edge_matches_normal": true
+        },
+        "hover": {
+          "file": "control_restoration_reset_view_hover.png",
+          "sha256": "64f7aeddc46131d630f86601d9445cd6aede03f70eaaa7223dbfef5223572281",
+          "rgba_size": [
+            82,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "c76ecaa697efaaecc0ea5d9c803048a0e104a095d7cfa395519f045aadcd99a5",
+          "outer_edge_matches_normal": true
+        },
+        "pressed": {
+          "file": "control_restoration_reset_view_pressed.png",
+          "sha256": "174f793e953863a43f21eb46acbd6c8ca923d2baf29ad8f760a96206751953a5",
+          "rgba_size": [
+            82,
+            23
+          ],
+          "opaque": true,
+          "outer_edge_sha256": "c76ecaa697efaaecc0ea5d9c803048a0e104a095d7cfa395519f045aadcd99a5",
+          "outer_edge_matches_normal": true
+        }
+      }
+    }
+  }
+}

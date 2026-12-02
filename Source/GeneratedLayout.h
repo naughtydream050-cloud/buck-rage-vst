@@ -11,8 +11,8 @@ inline juce::Rectangle<int> hostSyncBounds()        { return { 375, 14, 88, 31 }
 inline juce::Rectangle<int> bpmBounds()             { return { 469, 14, 62, 31 }; }
 inline juce::Rectangle<int> timeSigBounds()         { return { 541, 14, 70, 31 }; }
 inline juce::Rectangle<int> presetSelectorBounds()  { return { 697, 14, 155, 31 }; }
-inline juce::Rectangle<int> presetPrevBounds()      { return { 862, 14, 29, 31 }; }
-inline juce::Rectangle<int> presetNextBounds()      { return { 894, 14, 29, 31 }; }
+inline juce::Rectangle<int> presetPrevBounds()      { return { 862, 20, 29, 31 }; }
+inline juce::Rectangle<int> presetNextBounds()      { return { 894, 20, 29, 31 }; }
 // These are the mutable pixels measured from the 1024x683 SSOT.  They are
 // deliberately separate from their input/frame bounds: the faceplate owns
 // labels and frames; runtime owns only these values and the existing lamp.
@@ -37,7 +37,7 @@ inline juce::Rectangle<int> outputRReadoutBounds()  { return { 963, 601, 39, 21 
 inline juce::Rectangle<int> xyPadBounds()            { return { 38, 438, 195, 141 }; }
 // Exact native crops from the approved 1024 reference. These are the single
 // source for both state sprites and transparent input regions.
-inline juce::Rectangle<int> xyRecBounds()            { return { 26, 596, 60, 30 }; }
-inline juce::Rectangle<int> xyClearBounds()          { return { 94, 596, 60, 30 }; }
-inline juce::Rectangle<int> xyResetViewBounds()      { return { 158, 596, 81, 30 }; }
+inline juce::Rectangle<int> xyRecBounds()            { return { 27, 600, 59, 23 }; }
+inline juce::Rectangle<int> xyClearBounds()          { return { 95, 600, 59, 23 }; }
+inline juce::Rectangle<int> xyResetViewBounds()      { return { 159, 600, 82, 23 }; }
 }

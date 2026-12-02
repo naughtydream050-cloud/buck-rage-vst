@@ -2476,6 +2476,14 @@ int main()
                    && v2->debugClickAt (GeneratedLayout::presetNextBounds().getCentre())
                    && state.getUiState().projectPresetId == 0,
                    "v2-top-control-hit-routing-and-init-preset-bounds");
+    const auto arrowsNormal = render (*editor);
+    v2->debugMouseDownAt (GeneratedLayout::presetPrevBounds().getCentre());
+    const auto arrowsPressed = render (*editor);
+    v2->debugMouseUpAt (GeneratedLayout::presetPrevBounds().getCentre());
+    const auto arrowsReleased = render (*editor);
+    pass &= check (cropsDiffer (arrowsNormal, arrowsPressed, GeneratedLayout::presetPrevBounds())
+                && ! cropsDiffer (arrowsNormal, arrowsReleased, GeneratedLayout::presetPrevBounds()),
+                   "v2-preset-arrow-uses-native-pressed-and-normal-sprites");
     state.selectBar (8);
     state.setSlotPreset (8, PluginStateModel::ScratchPreset::backspin);
     const auto manualBarBeforePresetStep = state.getSlot (8);
@@ -3287,11 +3295,11 @@ int main()
     const auto xyPad = GeneratedLayout::xyPadBounds();
     const auto xyCrop = juce::Rectangle<int> { 14, 416, 232, 200 };
     // Asset contract: every native sprite rectangle is exactly its draw and hit
-    // rectangle. These coordinates are the direct approved-reference crops,
-    // not the former y=601 measurement of a partial frame edge.
-    pass &= check (GeneratedLayout::xyRecBounds() == juce::Rectangle<int> (26, 596, 60, 30)
-                && GeneratedLayout::xyClearBounds() == juce::Rectangle<int> (94, 596, 60, 30)
-                && GeneratedLayout::xyResetViewBounds() == juce::Rectangle<int> (158, 596, 81, 30),
+    // rectangle. The direct RAW-crop assets are smaller than the formerly
+    // expanded hit shells, so the visible original frames remain unshifted.
+    pass &= check (GeneratedLayout::xyRecBounds() == juce::Rectangle<int> (27, 600, 59, 23)
+                && GeneratedLayout::xyClearBounds() == juce::Rectangle<int> (95, 600, 59, 23)
+                && GeneratedLayout::xyResetViewBounds() == juce::Rectangle<int> (159, 600, 82, 23),
                    "v2-xy-buttons-native-sprite-contract");
     state.selectTab (0); state.selectBar (PluginStateModel::kNoSelectedBar);
     pass &= check (! v2->debugXYAt (xyPad.getCentre(), 0.0)
