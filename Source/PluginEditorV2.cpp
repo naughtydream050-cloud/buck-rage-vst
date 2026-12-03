@@ -586,7 +586,7 @@ public:
         // A project profile replaces the audible 64-BAR slot source, so its
         // minis must be projected into BAR MAP as well.  The editable manual
         // state remains untouched and is still the source while Init is active.
-        const bool projectProfileActive = ui.projectPresetId == 1 || ui.projectPresetId == 2;
+        const bool projectProfileActive = ui.projectPresetId >= 1 && ui.projectPresetId <= 3;
         const auto projectProfileSlots = BravoProjectPresets::make (ui.projectPresetId);
 
         for (int index = 0; index < 4; ++index)
@@ -604,7 +604,10 @@ public:
             const auto miniPreset = projectProfileActive
                 ? static_cast<int> (projectProfileSlots[(size_t) bar].preset)
                 : static_cast<int> (processor.getStateModel().getSlot (bar).preset);
-            drawNative (g, assets.barMinis[(size_t) miniPreset],
+            // The new stair algorithm uses the existing zigzag mini artwork.
+            const auto miniAsset = miniPreset == (int) TimelineScratchEngine::Preset::stairAccelerate
+                ? (int) TimelineScratchEngine::Preset::zigzag : miniPreset;
+            drawNative (g, assets.barMinis[(size_t) miniAsset],
                         { bounds.getX() + 8, bounds.getY() + 36, 40, 20 });
         }
 
@@ -940,6 +943,7 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::showProjectPresetMenu()
     menu.addItem (1, "Init", true, selected);
     menu.addItem (2, "BRAVO 1", true, processor.getStateModel().getUiState().projectPresetId == 1);
     menu.addItem (3, "BRAVO 2", true, processor.getStateModel().getUiState().projectPresetId == 2);
+    menu.addItem (4, "BRAVO PATTERN", true, processor.getStateModel().getUiState().projectPresetId == 3);
     const auto selector = GeneratedLayout::presetSelectorBounds();
     const juce::Rectangle<int> popupTarget { selector.getX(), selector.getBottom(), selector.getWidth(), 1 };
     const auto target = localAreaToGlobal (popupTarget);
@@ -953,6 +957,7 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::showProjectPresetMenu()
                             if (result == 1) processor.getStateModel().setProjectPresetId (0);
                             else if (result == 2) processor.getStateModel().setProjectPresetId (1);
                             else if (result == 3) processor.getStateModel().setProjectPresetId (2);
+                            else if (result == 4) processor.getStateModel().setProjectPresetId (3);
                             safeEditor->surface->repaint();
                         });
 }
@@ -961,7 +966,7 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::stepProjectPreset (int direction)
 {
     if (direction == 0) return;
     const auto current = processor.getStateModel().getUiState().projectPresetId;
-    const auto next = (current + (direction > 0 ? 1 : 2)) % 3;
+    const auto next = (current + (direction > 0 ? 1 : 3)) % 4;
     processor.getStateModel().setProjectPresetId (next);
     surface->repaint();
 }

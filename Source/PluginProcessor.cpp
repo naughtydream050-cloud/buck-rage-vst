@@ -20,6 +20,7 @@ ToyotomiHideyoshiAudioProcessor::ToyotomiHideyoshiAudioProcessor()
     for (auto& slot : dspSlots) slot.store (packDspSlot (PluginStateModel::TimelineSlot {}), std::memory_order_relaxed);
     bravo1Slots = BravoProjectPresets::make (1);
     bravo2Slots = BravoProjectPresets::make (2);
+    bravoPatternSlots = BravoProjectPresets::make (3);
     stateModel.setDspSlotChangedCallback ([this] (int bar, const PluginStateModel::TimelineSlot& slot) { publishDspSlot (bar, slot); });
     stateModel.setDspXYMotionChangedCallback ([this] (int bar,
         const std::vector<PluginStateModel::MotionPoint>& points, uint32_t revision)
@@ -394,6 +395,7 @@ void ToyotomiHideyoshiAudioProcessor::processBlock (juce::AudioBuffer<float>& bu
     const auto projectPresetId = projectPresetIdForDsp.load (std::memory_order_relaxed);
     const auto& audibleSlots = projectPresetId == 1 ? bravo1Slots
                              : projectPresetId == 2 ? bravo2Slots
+                             : projectPresetId == 3 ? bravoPatternSlots
                                                     : snapshot;
     if (hostDiagnostic.isEnabled())
     {

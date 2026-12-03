@@ -13,6 +13,9 @@ constexpr float kForwardCutSilenceThreshold = 1.0e-4f;
 constexpr double kDragMinimumWindowSeconds = 0.125;
 constexpr double kMotionCaptureWindowSeconds = 0.125;
 constexpr double kMotionGateFadeSeconds = 0.003;
+constexpr double kStairAttackPhases[] { 0.0, 0.42, 0.68, 0.82, 1.0 };
+constexpr double kStairReadRates[] { 0.8, 1.0, 1.25, 1.6 };
+constexpr double kStairSeamSeconds = 0.003;
 
 bool isMotionPreset (TimelineScratchEngine::Preset preset) noexcept
 {
@@ -49,6 +52,8 @@ void TimelineScratchEngine::prepare (double rate, int, int channels)
     motionCandidateCancelCount = 0;
     motionCaptured = motionSourceEnded = motionSourceHasSignal = false;
     motionCandidateActive = false;
+    stairCaptured = false;
+    stairWindowSamples = stairSourceStartSerial = 0.0;
     forwardSourceEnded = false;
     forwardSourceHasSignal = false;
     backspinWrapSamples = backspinWrapProgress = 1;
@@ -79,6 +84,8 @@ void TimelineScratchEngine::release()
     motionCandidateCancelCount = 0;
     motionCaptured = motionSourceEnded = motionSourceHasSignal = false;
     motionCandidateActive = false;
+    stairCaptured = false;
+    stairWindowSamples = stairSourceStartSerial = 0.0;
     forwardSourceEnded = false;
     forwardSourceHasSignal = false;
     backspinWrapSamples = backspinWrapProgress = 1;
@@ -101,6 +108,7 @@ void TimelineScratchEngine::resetTransport (bool preserveHistory) noexcept
     motionCandidateStartSerial = -1.0;
     motionCandidateSilenceSamples = 0.0;
     motionCandidateActive = false;
+    stairCaptured = false;
 }
 
 double TimelineScratchEngine::lengthInQuarters (Length length, double quartersPerBar) noexcept
@@ -204,6 +212,21 @@ void TimelineScratchEngine::beginBar (int bar, const Slot& slot, double quarters
     motionCandidateStartSerial = -1.0;
     motionCandidateSilenceSamples = 0.0;
     motionCandidateActive = false;
+    stairCaptured = false;
+    stairWindowSamples = juce::jmin ((double) historySamples - 4.0,
+        juce::jmax (sampleRateHz * 0.1, activeDurationSamples * 0.34 + 4.0));
+    stairSourceStartSerial = 0.0;
+}
+
+bool TimelineScratchEngine::beginStairCapture() noexcept
+{
+    if (stairCaptured || activeSlot.preset != Preset::stairAccelerate) return stairCaptured;
+    if (historyValidSamples() < stairWindowSamples + kMinimumReadableDistance + 2.0) return false;
+    stairSourceStartSerial = (double) writeSerial - stairWindowSamples - kMinimumReadableDistance;
+    if (! canRead (stairSourceStartSerial)
+        || ! canRead (stairSourceStartSerial + stairWindowSamples - 1.0)) return false;
+    stairCaptured = true;
+    return true;
 }
 
 bool TimelineScratchEngine::beginBackspinCapture() noexcept
@@ -335,18 +358,21 @@ TimelineScratchEngine::BackspinReadState TimelineScratchEngine::getBackspinReadS
 
 TimelineScratchEngine::Diagnostics TimelineScratchEngine::getDiagnostics() const noexcept
 {
-    const auto captureWindow = activeSlot.preset == Preset::baby ? babyWindowSamples
+    const auto captureWindow = activeSlot.preset == Preset::stairAccelerate ? stairWindowSamples
+        : activeSlot.preset == Preset::baby ? babyWindowSamples
         : activeSlot.preset == Preset::forwardCut ? forwardWindowSamples
         : activeSlot.preset == Preset::drag ? dragWindowSamples
         : isMotionPreset (activeSlot.preset)
             ? motionWindowSamples : backspinWindowSamples;
-    const auto captureStart = isMotionPreset (activeSlot.preset) ? motionWindowStartSerial
+    const auto captureStart = activeSlot.preset == Preset::stairAccelerate ? stairSourceStartSerial
+        : isMotionPreset (activeSlot.preset) ? motionWindowStartSerial
         : activeSlot.preset == Preset::baby ? babyWindowStartSerial
         : activeSlot.preset == Preset::drag ? dragWindowStartSerial
         : activeSlot.preset == Preset::forwardCut ? forwardWindowStartSerial
         : activeSlot.preset == Preset::tapeBrake ? tapeWindowStartSerial
         : backspinWindowStartSerial;
-    const auto captureEnd = isMotionPreset (activeSlot.preset) ? motionWindowEndSerial
+    const auto captureEnd = activeSlot.preset == Preset::stairAccelerate ? stairSourceStartSerial + stairWindowSamples
+        : isMotionPreset (activeSlot.preset) ? motionWindowEndSerial
         : activeSlot.preset == Preset::baby ? babyWindowEndSerial
         : activeSlot.preset == Preset::drag ? dragWindowEndSerial
         : activeSlot.preset == Preset::forwardCut ? forwardWindowEndSerial
@@ -373,7 +399,10 @@ double TimelineScratchEngine::tapeBrakePlaybackRate (double effectPhase, float s
 
 bool TimelineScratchEngine::isWetReady() const noexcept
 {
-    return (activeSlot.preset == Preset::forwardCut && forwardCaptured)
+    return (activeSlot.preset == Preset::stairAccelerate && stairCaptured
+            && canRead (stairSourceStartSerial)
+            && canRead (stairSourceStartSerial + stairWindowSamples - 1.0))
+        || (activeSlot.preset == Preset::forwardCut && forwardCaptured)
         || (activeSlot.preset == Preset::backspin && backspinCaptured)
         || (activeSlot.preset == Preset::tapeBrake && tapeBrakeCaptured)
         || (activeSlot.preset == Preset::baby && babyCaptured
@@ -393,6 +422,23 @@ float TimelineScratchEngine::wetSample (int channel, double barPhase, double qua
         && ! (activeSlot.preset == Preset::baby && babyCaptured && wetRamp > 0.0f))
         return 0.0f;
 
+    if (activeSlot.preset == Preset::stairAccelerate && stairCaptured)
+    {
+        const auto u = juce::jlimit (0.0, 1.0, elapsedQuarters / activeDurationQuarters);
+        int attack = 0;
+        while (attack < 3 && u >= kStairAttackPhases[attack + 1]) ++attack;
+        const auto segmentPosition = (u - kStairAttackPhases[attack]) * activeDurationSamples;
+        const auto segmentLength = (kStairAttackPhases[attack + 1] - kStairAttackPhases[attack])
+            * activeDurationSamples;
+        const auto serial = stairSourceStartSerial + segmentPosition * kStairReadRates[attack];
+        const auto seam = juce::jmin (sampleRateHz * kStairSeamSeconds, segmentLength * 0.25);
+        const auto gate = seam > 0.0 ? juce::jlimit (0.0, 1.0,
+            juce::jmin (segmentPosition, segmentLength - segmentPosition) / seam) : 1.0;
+        diagnosticReadPosition = serial;
+        diagnosticReadRate = kStairReadRates[attack];
+        diagnosticGate = (float) gate;
+        return read (history[(size_t) channel], serial) * (float) gate;
+    }
     if (activeSlot.preset == Preset::backspin && backspinCaptured)
     {
         diagnosticReadPosition = backspinPrimaryReadSerial;
@@ -692,10 +738,16 @@ void TimelineScratchEngine::process (juce::AudioBuffer<float>& buffer, const Tra
             if (activeSlot.preset == Preset::baby) beginBabyCapture();
             if (activeSlot.preset == Preset::drag) beginDragCapture();
             if (motionPreset) beginMotionCapture();
+            if (activeSlot.preset == Preset::stairAccelerate) beginStairCapture();
         }
         const auto sourceEnded = (activeSlot.preset == Preset::forwardCut && forwardSourceEnded)
             || (motionPreset && motionSourceEnded);
-        const auto targetWet = effectActive && ! waitingForDry && ! sourceEnded && isWetReady() ? 1.0f : 0.0f;
+        const auto stairRelease = activeSlot.preset == Preset::stairAccelerate
+            && activeDurationSamples > 0.0
+            && elapsedQuarters / activeDurationQuarters
+                >= 1.0 - sampleRateHz * kWetRampSeconds / activeDurationSamples;
+        const auto targetWet = effectActive && ! waitingForDry && ! sourceEnded
+            && ! stairRelease && isWetReady() ? 1.0f : 0.0f;
         wetRamp += juce::jlimit (-rampStep, rampStep, targetWet - wetRamp);
 
         if (waitingForDry && wetRamp <= 0.0f && bar >= 0)

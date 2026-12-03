@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "baseline": "358b69ff6fc53c5c6ade87157f217b331110fbe7",
+  "criteria": [
+    {"id":"AC-01","requirement":"New BRAVO PATTERN selector is separate from Init and BRAVO 1/2, and existing numeric IDs remain unchanged.","check":["StateModel round trip","menu test"]},
+    {"id":"AC-02","requirement":"Old sessions restore as Init and manual 64 BAR plus XY data survive all project-preset switches.","check":["old-state fixture","state round trip"]},
+    {"id":"AC-03","requirement":"Only absolute host BARs 61, 81 and 96 contain stair events in the 100 BAR template; BAR 101+ is dry and no modulo alias occurs.","check":["schedule table test","absolute BAR test"]},
+    {"id":"AC-04","requirement":"Each event lasts one host beat and retriggers four attacks at normalized beat positions 0, 0.42, 0.68 and 0.82 with 3 ms seam fades.","check":["attack timing reference","seam test"]},
+    {"id":"AC-05","requirement":"Read-speed targets of 0.8, 1.0, 1.25 and 1.6 rise across the four attacks; natural pitch follows read speed without FFT or pitch shifter.","check":["read-rate diagnostics","tone comparison"]},
+    {"id":"AC-06","requirement":"BAR 81 uses lower depth than 61/96; all other BARs are unprocessed after 1024-sample delay alignment.","check":["slot data test","dry comparison"]},
+    {"id":"AC-07","requirement":"History reads remain within valid 10-second stereo history and share one read position for L/R.","check":["history guard test","stereo alignment"]},
+    {"id":"AC-08","requirement":"Stop, seek, loop and transport restart discard unsafe stair read state and resume safely.","check":["transport lifecycle matrix"]},
+    {"id":"AC-09","requirement":"Event start/end and inter-BAR transition are bounded and finite, without audible old-event tail in a dry next BAR.","check":["boundary render","finite/peak test"]},
+    {"id":"AC-10","requirement":"XY precedence, Depth 0 and bypass work as before.","check":["XY regression","depth/bypass tests"]},
+    {"id":"AC-11","requirement":"Init, manual Count 5, BRAVO 1/2 and 1024-sample latency preserve prior behavior.","check":["existing native regression","latency test"]},
+    {"id":"AC-12","requirement":"No allocation, lock, ValueTree, UI access, file I/O or logging is added to the audio callback.","check":["source audit"]},
+    {"id":"AC-13","requirement":"44.1, 48 and 96 kHz and fixed/variable block sizes render the same host-relative attack locations.","check":["rate/block matrix"]},
+    {"id":"AC-14","requirement":"Existing 18-condition performance gate stays at p99<=50% and maximum<=80% of deadline, retaining all measured maxima.","check":["performance report"]},
+    {"id":"AC-15","requirement":"Native regression, diagnostic comparison WAV and Windows CI pass on one committed source SHA.","check":["test log","WAV manifest","CI artifact"]},
+    {"id":"AC-16","requirement":"Jev judges each AC on source-bound evidence and Codex reviews actual diff/artifact before D manual-test placement; FL listening remains NOT TESTED.","check":["Jev report","Codex review","SHA manifest"]}
+  ]
+}

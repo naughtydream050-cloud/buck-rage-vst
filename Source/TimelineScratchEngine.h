@@ -12,7 +12,7 @@ class TimelineScratchEngine final
 {
 public:
     static constexpr double maxHistorySeconds = 10.0;
-    enum class Preset : uint8_t { off, forwardCut, backspin, chirp, baby, transform, drag, zigzag, tapeBrake, custom };
+    enum class Preset : uint8_t { off, forwardCut, backspin, chirp, baby, transform, drag, zigzag, tapeBrake, custom, stairAccelerate };
     enum class Length : uint8_t { sixteenth, eighth, quarter, half, oneBar };
     enum class DiscontinuityReason : uint8_t { none, stopped, start, samplePositionJump, ppqJump, loopWrap };
 
@@ -148,6 +148,7 @@ private:
     bool beginForwardCutCapture() noexcept;
     bool beginDragCapture() noexcept;
     bool beginMotionCapture() noexcept;
+    bool beginStairCapture() noexcept;
     float wetSample (int channel, double barPhase, double quartersPerBar) noexcept;
     void advanceBackspinReadHeads() noexcept;
     void advanceBabyReadHead() noexcept;
@@ -183,6 +184,7 @@ private:
            motionSourceSilenceSamples = 0.0,
            motionCandidateStartSerial = -1.0,
            motionCandidateSilenceSamples = 0.0;
+    double stairWindowSamples = 0.0, stairSourceStartSerial = 0.0;
     int backspinWrapSamples = 1, backspinWrapProgress = 1;
     int forwardWrapSamples = 1, forwardWrapProgress = 1;
     uint32_t backspinCompletedWraps = 0, forwardCompletedWraps = 0;
@@ -191,7 +193,8 @@ private:
          babyCaptured = false, forwardCaptured = false, forwardSourceEnded = false,
          forwardSourceHasSignal = false, dragCaptured = false,
          motionCaptured = false, motionSourceEnded = false,
-         motionSourceHasSignal = false, motionCandidateActive = false;
+         motionSourceHasSignal = false, motionCandidateActive = false,
+         stairCaptured = false;
     uint32_t motionCandidateCancelCount = 0;
     double diagnosticEffectPhase = 0.0, diagnosticReadPosition = 0.0, diagnosticReadRate = 0.0;
     float diagnosticEffectiveWet = 0.0f, diagnosticGate = 0.0f;

@@ -1,0 +1,1462 @@
+{
+  "schema": "toyotomi.bravo.ten-song-pattern.v1",
+  "status": "UNVERIFIED_SIGNAL_CANDIDATES",
+  "method": "four related spectral onsets with decreasing intervals; 8 equal song-duration bins",
+  "limitations": "No listening, FX identity, musical downbeat, pitch contour, or exact BAR position established; ordinary drum fills may match.",
+  "song_count": 10,
+  "candidate_counts_by_eighth": [
+    10,
+    12,
+    17,
+    14,
+    17,
+    14,
+    16,
+    15
+  ],
+  "songs_with_candidates_by_eighth": [
+    5,
+    6,
+    7,
+    6,
+    7,
+    6,
+    8,
+    5
+  ],
+  "songs": [
+    {
+      "album": "bravodomo_-_What_If_I_Dropped_This_Vol._3",
+      "track_number": 3,
+      "filename": "bravodomo - What If I Dropped This Vol. 3 - 03 Remember This One Too!-.mp3",
+      "sha256": "a0485800826abaf2ec4b55e51fe576f58c1d932b9bf2a61803aafd752a324fba",
+      "duration_seconds": 162.83,
+      "candidates": [
+        {
+          "start_seconds": 49.088,
+          "end_seconds": 49.358,
+          "intervals_seconds": [
+            0.11,
+            0.09,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.895,
+          "onset_strength": 0.131
+        },
+        {
+          "start_seconds": 52.191,
+          "end_seconds": 52.68,
+          "intervals_seconds": [
+            0.239,
+            0.16,
+            0.09
+          ],
+          "min_spectral_shape_similarity": 0.876,
+          "onset_strength": 0.14737
+        },
+        {
+          "start_seconds": 57.05,
+          "end_seconds": 57.41,
+          "intervals_seconds": [
+            0.16,
+            0.13,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.895,
+          "onset_strength": 0.13614
+        },
+        {
+          "start_seconds": 62.059,
+          "end_seconds": 62.328,
+          "intervals_seconds": [
+            0.11,
+            0.09,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.908,
+          "onset_strength": 0.12936
+        },
+        {
+          "start_seconds": 65.172,
+          "end_seconds": 65.651,
+          "intervals_seconds": [
+            0.229,
+            0.16,
+            0.09
+          ],
+          "min_spectral_shape_similarity": 0.902,
+          "onset_strength": 0.14953
+        },
+        {
+          "start_seconds": 73.992,
+          "end_seconds": 74.421,
+          "intervals_seconds": [
+            0.2,
+            0.18,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.776,
+          "onset_strength": 0.12129
+        },
+        {
+          "start_seconds": 78.142,
+          "end_seconds": 78.621,
+          "intervals_seconds": [
+            0.229,
+            0.16,
+            0.09
+          ],
+          "min_spectral_shape_similarity": 0.905,
+          "onset_strength": 0.14949
+        },
+        {
+          "start_seconds": 90.175,
+          "end_seconds": 90.604,
+          "intervals_seconds": [
+            0.21,
+            0.15,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.842,
+          "onset_strength": 0.15869
+        },
+        {
+          "start_seconds": 121.923,
+          "end_seconds": 122.272,
+          "intervals_seconds": [
+            0.15,
+            0.13,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.867,
+          "onset_strength": 0.13773
+        },
+        {
+          "start_seconds": 123.629,
+          "end_seconds": 124.028,
+          "intervals_seconds": [
+            0.17,
+            0.15,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.841,
+          "onset_strength": 0.14189
+        },
+        {
+          "start_seconds": 126.852,
+          "end_seconds": 127.201,
+          "intervals_seconds": [
+            0.18,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.9,
+          "onset_strength": 0.13184
+        },
+        {
+          "start_seconds": 128.109,
+          "end_seconds": 128.418,
+          "intervals_seconds": [
+            0.14,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.907,
+          "onset_strength": 0.12468
+        },
+        {
+          "start_seconds": 130.034,
+          "end_seconds": 130.513,
+          "intervals_seconds": [
+            0.229,
+            0.17,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.86,
+          "onset_strength": 0.15
+        },
+        {
+          "start_seconds": 143.005,
+          "end_seconds": 143.484,
+          "intervals_seconds": [
+            0.239,
+            0.16,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.878,
+          "onset_strength": 0.14887
+        },
+        {
+          "start_seconds": 152.873,
+          "end_seconds": 153.142,
+          "intervals_seconds": [
+            0.11,
+            0.09,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.894,
+          "onset_strength": 0.13063
+        },
+        {
+          "start_seconds": 155.976,
+          "end_seconds": 156.464,
+          "intervals_seconds": [
+            0.239,
+            0.16,
+            0.09
+          ],
+          "min_spectral_shape_similarity": 0.886,
+          "onset_strength": 0.14684
+        }
+      ],
+      "candidate_count": 16,
+      "occupied_eighths": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "album": "bravodomo_-_What_If_I_Dropped_This_Vol._3",
+      "track_number": 4,
+      "filename": "bravodomo - What If I Dropped This Vol. 3 - 04 Get Em Hiiiiigh.mp3",
+      "sha256": "7330de0c3242449fa35b774ed458b3924c39d259ba89a242dc3718da50220bdc",
+      "duration_seconds": 252.59,
+      "candidates": [
+        {
+          "start_seconds": 20.394,
+          "end_seconds": 20.673,
+          "intervals_seconds": [
+            0.11,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.85,
+          "onset_strength": 0.17121
+        },
+        {
+          "start_seconds": 64.414,
+          "end_seconds": 64.713,
+          "intervals_seconds": [
+            0.13,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.904,
+          "onset_strength": 0.15805
+        },
+        {
+          "start_seconds": 99.644,
+          "end_seconds": 99.943,
+          "intervals_seconds": [
+            0.13,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.869,
+          "onset_strength": 0.1607
+        },
+        {
+          "start_seconds": 153.192,
+          "end_seconds": 153.741,
+          "intervals_seconds": [
+            0.269,
+            0.16,
+            0.12
+          ],
+          "min_spectral_shape_similarity": 0.93,
+          "onset_strength": 0.15959
+        },
+        {
+          "start_seconds": 163.947,
+          "end_seconds": 164.287,
+          "intervals_seconds": [
+            0.21,
+            0.08,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.912,
+          "onset_strength": 0.21684
+        },
+        {
+          "start_seconds": 178.923,
+          "end_seconds": 179.203,
+          "intervals_seconds": [
+            0.12,
+            0.09,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.862,
+          "onset_strength": 0.15446
+        },
+        {
+          "start_seconds": 187.723,
+          "end_seconds": 188.013,
+          "intervals_seconds": [
+            0.12,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.887,
+          "onset_strength": 0.15312
+        },
+        {
+          "start_seconds": 194.398,
+          "end_seconds": 194.887,
+          "intervals_seconds": [
+            0.239,
+            0.15,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.953,
+          "onset_strength": 0.20139
+        },
+        {
+          "start_seconds": 214.163,
+          "end_seconds": 214.443,
+          "intervals_seconds": [
+            0.11,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.91,
+          "onset_strength": 0.15371
+        }
+      ],
+      "candidate_count": 9,
+      "occupied_eighths": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "album": "bravodomo_-_What_If_I_Dropped_This_Vol._3",
+      "track_number": 6,
+      "filename": "bravodomo - What If I Dropped This Vol. 3 - 06 Make Noise.mp3",
+      "sha256": "9494b30567a52d746324f1e9d45134e9288c8c8a167cbb1a554bc794f6dfa359",
+      "duration_seconds": 197.247,
+      "candidates": [],
+      "candidate_count": 0,
+      "occupied_eighths": []
+    },
+    {
+      "album": "bravodomo_-_What_If_I_Dropped_This_Vol._3",
+      "track_number": 8,
+      "filename": "bravodomo - What If I Dropped This Vol. 3 - 08 FAM ISH Remix Ft Konkrete.mp3",
+      "sha256": "bec23253a18ed8603df86e9c3ae63de2b58bbfdb5e5f9bed0507102563960608",
+      "duration_seconds": 154.255,
+      "candidates": [
+        {
+          "start_seconds": 13.938,
+          "end_seconds": 14.487,
+          "intervals_seconds": [
+            0.239,
+            0.21,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.895,
+          "onset_strength": 0.2135
+        },
+        {
+          "start_seconds": 25.372,
+          "end_seconds": 25.911,
+          "intervals_seconds": [
+            0.279,
+            0.21,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.939,
+          "onset_strength": 0.19768
+        },
+        {
+          "start_seconds": 26.969,
+          "end_seconds": 27.567,
+          "intervals_seconds": [
+            0.279,
+            0.21,
+            0.11
+          ],
+          "min_spectral_shape_similarity": 0.895,
+          "onset_strength": 0.23633
+        },
+        {
+          "start_seconds": 87.561,
+          "end_seconds": 88.15,
+          "intervals_seconds": [
+            0.289,
+            0.19,
+            0.11
+          ],
+          "min_spectral_shape_similarity": 0.949,
+          "onset_strength": 0.22097
+        },
+        {
+          "start_seconds": 119.528,
+          "end_seconds": 120.007,
+          "intervals_seconds": [
+            0.269,
+            0.12,
+            0.09
+          ],
+          "min_spectral_shape_similarity": 0.975,
+          "onset_strength": 0.18715
+        }
+      ],
+      "candidate_count": 5,
+      "occupied_eighths": [
+        0,
+        1,
+        4,
+        6
+      ]
+    },
+    {
+      "album": "bravodomo_-_CRASH_THE_SYSTEM",
+      "track_number": 3,
+      "filename": "bravodomo - CRASH THE SYSTEM - 03 CRASH THE SYSTEM.mp3",
+      "sha256": "0ffcca89ee70c493d4e63c370805e4090bca99f933f68983c75591b39092e22a",
+      "duration_seconds": 172.856,
+      "candidates": [
+        {
+          "start_seconds": 62.129,
+          "end_seconds": 62.638,
+          "intervals_seconds": [
+            0.239,
+            0.2,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.932,
+          "onset_strength": 0.13446
+        },
+        {
+          "start_seconds": 76.037,
+          "end_seconds": 76.546,
+          "intervals_seconds": [
+            0.239,
+            0.21,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.941,
+          "onset_strength": 0.13262
+        },
+        {
+          "start_seconds": 131.691,
+          "end_seconds": 132.2,
+          "intervals_seconds": [
+            0.239,
+            0.21,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.945,
+          "onset_strength": 0.13324
+        },
+        {
+          "start_seconds": 145.609,
+          "end_seconds": 146.118,
+          "intervals_seconds": [
+            0.239,
+            0.2,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.933,
+          "onset_strength": 0.13371
+        }
+      ],
+      "candidate_count": 4,
+      "occupied_eighths": [
+        2,
+        3,
+        6
+      ]
+    },
+    {
+      "album": "bravodomo_-_CRASH_THE_SYSTEM",
+      "track_number": 6,
+      "filename": "bravodomo - CRASH THE SYSTEM - 06 CYCLONE.mp3",
+      "sha256": "113288de1afa0dad99983538a45c38daa85bc24cc65af9d0760b91b6a649ba7b",
+      "duration_seconds": 271.568,
+      "candidates": [
+        {
+          "start_seconds": 9.758,
+          "end_seconds": 10.137,
+          "intervals_seconds": [
+            0.2,
+            0.1,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.962,
+          "onset_strength": 0.13154
+        },
+        {
+          "start_seconds": 25.612,
+          "end_seconds": 25.921,
+          "intervals_seconds": [
+            0.16,
+            0.09,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.954,
+          "onset_strength": 0.11519
+        },
+        {
+          "start_seconds": 41.845,
+          "end_seconds": 42.274,
+          "intervals_seconds": [
+            0.22,
+            0.16,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.907,
+          "onset_strength": 0.12432
+        },
+        {
+          "start_seconds": 49.787,
+          "end_seconds": 50.226,
+          "intervals_seconds": [
+            0.21,
+            0.16,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.904,
+          "onset_strength": 0.11474
+        },
+        {
+          "start_seconds": 57.709,
+          "end_seconds": 58.138,
+          "intervals_seconds": [
+            0.21,
+            0.17,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.933,
+          "onset_strength": 0.12506
+        },
+        {
+          "start_seconds": 73.194,
+          "end_seconds": 73.573,
+          "intervals_seconds": [
+            0.19,
+            0.12,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.924,
+          "onset_strength": 0.13197
+        },
+        {
+          "start_seconds": 85.416,
+          "end_seconds": 86.024,
+          "intervals_seconds": [
+            0.259,
+            0.229,
+            0.12
+          ],
+          "min_spectral_shape_similarity": 0.872,
+          "onset_strength": 0.18839
+        },
+        {
+          "start_seconds": 87.651,
+          "end_seconds": 88.05,
+          "intervals_seconds": [
+            0.229,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.878,
+          "onset_strength": 0.20713
+        },
+        {
+          "start_seconds": 88.998,
+          "end_seconds": 89.347,
+          "intervals_seconds": [
+            0.2,
+            0.1,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.949,
+          "onset_strength": 0.11559
+        },
+        {
+          "start_seconds": 97.349,
+          "end_seconds": 97.788,
+          "intervals_seconds": [
+            0.22,
+            0.16,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.924,
+          "onset_strength": 0.11529
+        },
+        {
+          "start_seconds": 113.203,
+          "end_seconds": 113.642,
+          "intervals_seconds": [
+            0.22,
+            0.17,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.923,
+          "onset_strength": 0.12141
+        },
+        {
+          "start_seconds": 121.145,
+          "end_seconds": 121.584,
+          "intervals_seconds": [
+            0.2,
+            0.18,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.882,
+          "onset_strength": 0.11784
+        },
+        {
+          "start_seconds": 136.62,
+          "end_seconds": 136.999,
+          "intervals_seconds": [
+            0.2,
+            0.11,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.93,
+          "onset_strength": 0.13211
+        },
+        {
+          "start_seconds": 144.931,
+          "end_seconds": 145.36,
+          "intervals_seconds": [
+            0.21,
+            0.16,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.89,
+          "onset_strength": 0.11378
+        },
+        {
+          "start_seconds": 152.434,
+          "end_seconds": 152.783,
+          "intervals_seconds": [
+            0.2,
+            0.09,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.938,
+          "onset_strength": 0.1155
+        },
+        {
+          "start_seconds": 176.649,
+          "end_seconds": 177.088,
+          "intervals_seconds": [
+            0.21,
+            0.16,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.925,
+          "onset_strength": 0.12143
+        },
+        {
+          "start_seconds": 184.571,
+          "end_seconds": 185.0,
+          "intervals_seconds": [
+            0.22,
+            0.16,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.908,
+          "onset_strength": 0.1266
+        },
+        {
+          "start_seconds": 192.502,
+          "end_seconds": 192.941,
+          "intervals_seconds": [
+            0.21,
+            0.17,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.905,
+          "onset_strength": 0.11674
+        },
+        {
+          "start_seconds": 200.055,
+          "end_seconds": 200.434,
+          "intervals_seconds": [
+            0.19,
+            0.11,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.959,
+          "onset_strength": 0.13089
+        },
+        {
+          "start_seconds": 215.909,
+          "end_seconds": 216.219,
+          "intervals_seconds": [
+            0.15,
+            0.1,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.958,
+          "onset_strength": 0.11307
+        },
+        {
+          "start_seconds": 228.132,
+          "end_seconds": 228.75,
+          "intervals_seconds": [
+            0.269,
+            0.229,
+            0.12
+          ],
+          "min_spectral_shape_similarity": 0.833,
+          "onset_strength": 0.18642
+        },
+        {
+          "start_seconds": 240.074,
+          "end_seconds": 240.523,
+          "intervals_seconds": [
+            0.21,
+            0.17,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.907,
+          "onset_strength": 0.11539
+        },
+        {
+          "start_seconds": 246.23,
+          "end_seconds": 246.629,
+          "intervals_seconds": [
+            0.229,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.887,
+          "onset_strength": 0.19902
+        },
+        {
+          "start_seconds": 248.006,
+          "end_seconds": 248.435,
+          "intervals_seconds": [
+            0.21,
+            0.17,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.93,
+          "onset_strength": 0.12475
+        },
+        {
+          "start_seconds": 251.917,
+          "end_seconds": 252.536,
+          "intervals_seconds": [
+            0.269,
+            0.229,
+            0.12
+          ],
+          "min_spectral_shape_similarity": 0.854,
+          "onset_strength": 0.1958
+        }
+      ],
+      "candidate_count": 25,
+      "occupied_eighths": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "album": "bravodomo_-_CRASH_THE_SYSTEM",
+      "track_number": 9,
+      "filename": "bravodomo - CRASH THE SYSTEM - 09 SEEK N DESTROY.mp3",
+      "sha256": "216af84573bb55677be2fca6e445850bd5a6da0180914ba352b07aecac471ae8",
+      "duration_seconds": 154.134,
+      "candidates": [
+        {
+          "start_seconds": 12.961,
+          "end_seconds": 13.23,
+          "intervals_seconds": [
+            0.13,
+            0.08,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.953,
+          "onset_strength": 0.12774
+        },
+        {
+          "start_seconds": 15.694,
+          "end_seconds": 16.133,
+          "intervals_seconds": [
+            0.289,
+            0.1,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.872,
+          "onset_strength": 0.12661
+        },
+        {
+          "start_seconds": 16.782,
+          "end_seconds": 17.131,
+          "intervals_seconds": [
+            0.21,
+            0.08,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.962,
+          "onset_strength": 0.1311
+        },
+        {
+          "start_seconds": 28.236,
+          "end_seconds": 28.545,
+          "intervals_seconds": [
+            0.13,
+            0.1,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.935,
+          "onset_strength": 0.14727
+        },
+        {
+          "start_seconds": 30.271,
+          "end_seconds": 30.511,
+          "intervals_seconds": [
+            0.12,
+            0.07,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.946,
+          "onset_strength": 0.13314
+        },
+        {
+          "start_seconds": 38.752,
+          "end_seconds": 39.311,
+          "intervals_seconds": [
+            0.279,
+            0.18,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.977,
+          "onset_strength": 0.16011
+        },
+        {
+          "start_seconds": 43.162,
+          "end_seconds": 43.561,
+          "intervals_seconds": [
+            0.249,
+            0.1,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.929,
+          "onset_strength": 0.18409
+        },
+        {
+          "start_seconds": 50.924,
+          "end_seconds": 51.493,
+          "intervals_seconds": [
+            0.289,
+            0.15,
+            0.13
+          ],
+          "min_spectral_shape_similarity": 0.914,
+          "onset_strength": 0.12611
+        },
+        {
+          "start_seconds": 52.431,
+          "end_seconds": 52.64,
+          "intervals_seconds": [
+            0.08,
+            0.07,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.982,
+          "onset_strength": 0.11819
+        },
+        {
+          "start_seconds": 63.067,
+          "end_seconds": 63.705,
+          "intervals_seconds": [
+            0.279,
+            0.249,
+            0.11
+          ],
+          "min_spectral_shape_similarity": 0.911,
+          "onset_strength": 0.13415
+        },
+        {
+          "start_seconds": 65.501,
+          "end_seconds": 65.771,
+          "intervals_seconds": [
+            0.13,
+            0.09,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.924,
+          "onset_strength": 0.14931
+        },
+        {
+          "start_seconds": 71.298,
+          "end_seconds": 71.507,
+          "intervals_seconds": [
+            0.09,
+            0.07,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.914,
+          "onset_strength": 0.17315
+        },
+        {
+          "start_seconds": 78.392,
+          "end_seconds": 78.791,
+          "intervals_seconds": [
+            0.249,
+            0.1,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.935,
+          "onset_strength": 0.17892
+        },
+        {
+          "start_seconds": 80.996,
+          "end_seconds": 81.225,
+          "intervals_seconds": [
+            0.1,
+            0.08,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.819,
+          "onset_strength": 0.15122
+        },
+        {
+          "start_seconds": 86.154,
+          "end_seconds": 86.723,
+          "intervals_seconds": [
+            0.289,
+            0.15,
+            0.13
+          ],
+          "min_spectral_shape_similarity": 0.899,
+          "onset_strength": 0.12851
+        },
+        {
+          "start_seconds": 87.451,
+          "end_seconds": 87.731,
+          "intervals_seconds": [
+            0.15,
+            0.07,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.952,
+          "onset_strength": 0.13719
+        },
+        {
+          "start_seconds": 94.266,
+          "end_seconds": 94.465,
+          "intervals_seconds": [
+            0.09,
+            0.06,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.824,
+          "onset_strength": 0.13578
+        },
+        {
+          "start_seconds": 96.261,
+          "end_seconds": 96.58,
+          "intervals_seconds": [
+            0.21,
+            0.06,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.955,
+          "onset_strength": 0.15133
+        },
+        {
+          "start_seconds": 108.613,
+          "end_seconds": 108.853,
+          "intervals_seconds": [
+            0.1,
+            0.09,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.837,
+          "onset_strength": 0.16513
+        },
+        {
+          "start_seconds": 113.622,
+          "end_seconds": 114.021,
+          "intervals_seconds": [
+            0.249,
+            0.1,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.942,
+          "onset_strength": 0.19147
+        },
+        {
+          "start_seconds": 121.673,
+          "end_seconds": 121.953,
+          "intervals_seconds": [
+            0.11,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.937,
+          "onset_strength": 0.12469
+        },
+        {
+          "start_seconds": 133.926,
+          "end_seconds": 134.245,
+          "intervals_seconds": [
+            0.13,
+            0.11,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.922,
+          "onset_strength": 0.14787
+        },
+        {
+          "start_seconds": 144.442,
+          "end_seconds": 145.0,
+          "intervals_seconds": [
+            0.279,
+            0.18,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.978,
+          "onset_strength": 0.15657
+        },
+        {
+          "start_seconds": 148.363,
+          "end_seconds": 148.542,
+          "intervals_seconds": [
+            0.07,
+            0.06,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.97,
+          "onset_strength": 0.16207
+        },
+        {
+          "start_seconds": 149.251,
+          "end_seconds": 149.47,
+          "intervals_seconds": [
+            0.09,
+            0.08,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.936,
+          "onset_strength": 0.13473
+        }
+      ],
+      "candidate_count": 25,
+      "occupied_eighths": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "album": "bravodomo_-_Greenlight_The_Chaos",
+      "track_number": 3,
+      "filename": "bravodomo - Greenlight The Chaos - 03 2.mp3",
+      "sha256": "17a999616766cfc52eff915028d254d4bd635283ef50478221f04913cb03888b",
+      "duration_seconds": 295.561,
+      "candidates": [
+        {
+          "start_seconds": 13.509,
+          "end_seconds": 13.988,
+          "intervals_seconds": [
+            0.229,
+            0.19,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.904,
+          "onset_strength": 0.158
+        },
+        {
+          "start_seconds": 15.465,
+          "end_seconds": 15.744,
+          "intervals_seconds": [
+            0.13,
+            0.08,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.932,
+          "onset_strength": 0.17529
+        },
+        {
+          "start_seconds": 31.209,
+          "end_seconds": 31.608,
+          "intervals_seconds": [
+            0.2,
+            0.13,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.888,
+          "onset_strength": 0.19459
+        },
+        {
+          "start_seconds": 57.829,
+          "end_seconds": 58.198,
+          "intervals_seconds": [
+            0.19,
+            0.1,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.936,
+          "onset_strength": 0.16396
+        },
+        {
+          "start_seconds": 62.678,
+          "end_seconds": 63.087,
+          "intervals_seconds": [
+            0.21,
+            0.12,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.877,
+          "onset_strength": 0.20118
+        },
+        {
+          "start_seconds": 107.526,
+          "end_seconds": 107.935,
+          "intervals_seconds": [
+            0.21,
+            0.11,
+            0.09
+          ],
+          "min_spectral_shape_similarity": 0.942,
+          "onset_strength": 0.17387
+        },
+        {
+          "start_seconds": 152.254,
+          "end_seconds": 152.623,
+          "intervals_seconds": [
+            0.19,
+            0.1,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.938,
+          "onset_strength": 0.16396
+        },
+        {
+          "start_seconds": 164.965,
+          "end_seconds": 165.374,
+          "intervals_seconds": [
+            0.21,
+            0.13,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.947,
+          "onset_strength": 0.15669
+        },
+        {
+          "start_seconds": 170.892,
+          "end_seconds": 171.361,
+          "intervals_seconds": [
+            0.229,
+            0.19,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.918,
+          "onset_strength": 0.15577
+        },
+        {
+          "start_seconds": 217.196,
+          "end_seconds": 217.426,
+          "intervals_seconds": [
+            0.12,
+            0.06,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.94,
+          "onset_strength": 0.18577
+        },
+        {
+          "start_seconds": 220.06,
+          "end_seconds": 220.459,
+          "intervals_seconds": [
+            0.2,
+            0.13,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.892,
+          "onset_strength": 0.19363
+        },
+        {
+          "start_seconds": 235.794,
+          "end_seconds": 236.083,
+          "intervals_seconds": [
+            0.12,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.935,
+          "onset_strength": 0.17858
+        },
+        {
+          "start_seconds": 248.924,
+          "end_seconds": 249.493,
+          "intervals_seconds": [
+            0.249,
+            0.21,
+            0.11
+          ],
+          "min_spectral_shape_similarity": 0.839,
+          "onset_strength": 0.1888
+        },
+        {
+          "start_seconds": 259.39,
+          "end_seconds": 259.8,
+          "intervals_seconds": [
+            0.21,
+            0.13,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.948,
+          "onset_strength": 0.15857
+        },
+        {
+          "start_seconds": 265.317,
+          "end_seconds": 265.786,
+          "intervals_seconds": [
+            0.229,
+            0.19,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.91,
+          "onset_strength": 0.1556
+        },
+        {
+          "start_seconds": 283.007,
+          "end_seconds": 283.296,
+          "intervals_seconds": [
+            0.12,
+            0.09,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.949,
+          "onset_strength": 0.17855
+        }
+      ],
+      "candidate_count": 16,
+      "occupied_eighths": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "album": "bravodomo_-_Greenlight_The_Chaos",
+      "track_number": 6,
+      "filename": "bravodomo - Greenlight The Chaos - 06 5.mp3",
+      "sha256": "d1b7a947575c6065c80ba4d141ab7d2dc042cd194fd91f0e40c870e4f733d5d6",
+      "duration_seconds": 177.818,
+      "candidates": [
+        {
+          "start_seconds": 26.679,
+          "end_seconds": 27.298,
+          "intervals_seconds": [
+            0.269,
+            0.22,
+            0.13
+          ],
+          "min_spectral_shape_similarity": 0.871,
+          "onset_strength": 0.18071
+        },
+        {
+          "start_seconds": 54.656,
+          "end_seconds": 55.115,
+          "intervals_seconds": [
+            0.22,
+            0.19,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.932,
+          "onset_strength": 0.18762
+        },
+        {
+          "start_seconds": 58.956,
+          "end_seconds": 59.345,
+          "intervals_seconds": [
+            0.2,
+            0.14,
+            0.05
+          ],
+          "min_spectral_shape_similarity": 0.98,
+          "onset_strength": 0.17661
+        },
+        {
+          "start_seconds": 74.68,
+          "end_seconds": 75.299,
+          "intervals_seconds": [
+            0.269,
+            0.21,
+            0.14
+          ],
+          "min_spectral_shape_similarity": 0.893,
+          "onset_strength": 0.18408
+        },
+        {
+          "start_seconds": 79.18,
+          "end_seconds": 79.729,
+          "intervals_seconds": [
+            0.279,
+            0.17,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.949,
+          "onset_strength": 0.16181
+        },
+        {
+          "start_seconds": 87.192,
+          "end_seconds": 87.551,
+          "intervals_seconds": [
+            0.18,
+            0.1,
+            0.08
+          ],
+          "min_spectral_shape_similarity": 0.906,
+          "onset_strength": 0.16941
+        },
+        {
+          "start_seconds": 106.678,
+          "end_seconds": 107.306,
+          "intervals_seconds": [
+            0.269,
+            0.22,
+            0.14
+          ],
+          "min_spectral_shape_similarity": 0.909,
+          "onset_strength": 0.19279
+        },
+        {
+          "start_seconds": 109.651,
+          "end_seconds": 110.21,
+          "intervals_seconds": [
+            0.249,
+            0.21,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.921,
+          "onset_strength": 0.18011
+        },
+        {
+          "start_seconds": 112.584,
+          "end_seconds": 112.963,
+          "intervals_seconds": [
+            0.2,
+            0.11,
+            0.07
+          ],
+          "min_spectral_shape_similarity": 0.864,
+          "onset_strength": 0.20393
+        },
+        {
+          "start_seconds": 122.681,
+          "end_seconds": 123.3,
+          "intervals_seconds": [
+            0.269,
+            0.22,
+            0.13
+          ],
+          "min_spectral_shape_similarity": 0.859,
+          "onset_strength": 0.18294
+        },
+        {
+          "start_seconds": 154.678,
+          "end_seconds": 155.307,
+          "intervals_seconds": [
+            0.269,
+            0.21,
+            0.15
+          ],
+          "min_spectral_shape_similarity": 0.865,
+          "onset_strength": 0.17713
+        },
+        {
+          "start_seconds": 156.834,
+          "end_seconds": 157.073,
+          "intervals_seconds": [
+            0.11,
+            0.07,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.935,
+          "onset_strength": 0.24426
+        },
+        {
+          "start_seconds": 159.138,
+          "end_seconds": 159.727,
+          "intervals_seconds": [
+            0.279,
+            0.21,
+            0.1
+          ],
+          "min_spectral_shape_similarity": 0.95,
+          "onset_strength": 0.18389
+        }
+      ],
+      "candidate_count": 13,
+      "occupied_eighths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "album": "bravodomo_-_Greenlight_The_Chaos",
+      "track_number": 9,
+      "filename": "bravodomo - Greenlight The Chaos - 09 8.mp3",
+      "sha256": "bfe070be8b35c2cc44459f043c2b32d925dec91519619acb0d4e973923c22006",
+      "duration_seconds": 276.106,
+      "candidates": [
+        {
+          "start_seconds": 45.596,
+          "end_seconds": 45.985,
+          "intervals_seconds": [
+            0.259,
+            0.07,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.91,
+          "onset_strength": 0.25437
+        },
+        {
+          "start_seconds": 51.383,
+          "end_seconds": 51.912,
+          "intervals_seconds": [
+            0.269,
+            0.2,
+            0.06
+          ],
+          "min_spectral_shape_similarity": 0.923,
+          "onset_strength": 0.26646
+        }
+      ],
+      "candidate_count": 2,
+      "occupied_eighths": [
+        1
+      ]
+    }
+  ]
+}

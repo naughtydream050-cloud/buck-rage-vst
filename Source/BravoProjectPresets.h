@@ -35,6 +35,14 @@ inline std::array<Slot, kSongScheduleBars> makeSongSchedule (int profileId) noex
         for (const auto bar : { 7, 19, 24, 31, 33 }) setEvent (slots, bar, Preset::transform, 0.85f);
         setEvent (slots, 20, Preset::forwardCut, 0.85f);
     }
+    else if (profileId == 3)
+    {
+        // A sparse designed template, not a transcription of any source song.
+        for (const auto bar : { 61, 81, 96 })
+            slots[(size_t) (bar - 1)] = { Preset::stairAccelerate,
+                TimelineScratchEngine::Length::quarter, 1.0f, 0.0f,
+                bar == 81 ? 0.45f : 0.85f };
+    }
     return slots;
 }
 
@@ -42,8 +50,10 @@ inline const std::array<Slot, kSongScheduleBars>& songSchedule (int profileId) n
 {
     static const auto bravo1 = makeSongSchedule (1);
     static const auto bravo2 = makeSongSchedule (2);
+    static const auto pattern = makeSongSchedule (3);
     static const std::array<Slot, kSongScheduleBars> init {};
-    return profileId == 1 ? bravo1 : profileId == 2 ? bravo2 : init;
+    return profileId == 1 ? bravo1 : profileId == 2 ? bravo2
+        : profileId == 3 ? pattern : init;
 }
 
 inline TimelineScratchEngine::AbsoluteSchedule absoluteSchedule (int profileId) noexcept

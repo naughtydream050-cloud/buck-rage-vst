@@ -334,6 +334,61 @@ int main()
         && bravo2[1].preset == TimelineScratchEngine::Preset::tapeBrake
         && bravo2[3].preset == TimelineScratchEngine::Preset::forwardCut;
     check (bravoProfilesExact, "bravo-source-specific-absolute-schedules-and-ui-projection");
+    const auto pattern = BravoProjectPresets::absoluteSchedule (3);
+    bool patternSparse = pattern.enabled() && pattern.slotCount == 100;
+    for (int bar = 1; bar <= 100; ++bar)
+    {
+        const auto& slot = pattern.slotAt (bar - 1);
+        const auto active = bar == 61 || bar == 81 || bar == 96;
+        patternSparse &= active ? slot.preset == TimelineScratchEngine::Preset::stairAccelerate
+                && slot.length == TimelineScratchEngine::Length::quarter
+                && slot.depth == (bar == 81 ? .45f : .85f)
+            : slot.preset == TimelineScratchEngine::Preset::off;
+    }
+    check (patternSparse && pattern.slotAt (100).preset == TimelineScratchEngine::Preset::off,
+           "bravo-pattern-sparse-absolute-bars-and-dry-ending");
+    {
+        TimelineScratchEngine stairEngine;
+        stairEngine.prepare (48000.0, 64, 2);
+        juce::AudioBuffer<float> stairAudio (2, 64);
+        const auto drySlots = slots (TimelineScratchEngine::Preset::off,
+                                     TimelineScratchEngine::Length::oneBar);
+        for (int block = 0; block < 400; ++block)
+        {
+            fill (stairAudio, .375f);
+            stairEngine.process (stairAudio, transport (0, 0.0), drySlots);
+        }
+        const auto stairSlots = slots (TimelineScratchEngine::Preset::stairAccelerate,
+                                       TimelineScratchEngine::Length::quarter);
+        constexpr double beatSamples = 24000.0; // 120 BPM at 48 kHz.
+        std::array<int, 4> firstRateSample { -1, -1, -1, -1 };
+        bool finite = true, dryAfterBeat = true;
+        for (int block = 0; block < 400; ++block)
+        {
+            const auto firstSample = block * 64;
+            auto t = transport (0, (double) firstSample / (beatSamples * 4.0));
+            t.barPhasePerSample = 1.0 / (beatSamples * 4.0);
+            t.secondsPerQuarter = 0.5;
+            fill (stairAudio, .375f);
+            stairEngine.process (stairAudio, t, stairSlots);
+            const auto rate = stairEngine.getDiagnostics().readRate;
+            for (int i = 0; i < 4; ++i)
+                if (firstRateSample[(size_t) i] < 0
+                    && std::abs (rate - std::array<double, 4> { .8, 1.0, 1.25, 1.6 }[(size_t) i]) < .001)
+                    firstRateSample[(size_t) i] = firstSample;
+            finite &= boundedFinite (stairAudio);
+            if (firstSample >= (int) beatSamples + 512)
+                dryAfterBeat &= stairAudio.getSample (0, 63) == .375f
+                    && stairAudio.getSample (1, 63) == .375f;
+        }
+        const auto startsMatch = firstRateSample[0] >= 0
+            && std::abs (firstRateSample[1] - .42 * beatSamples) <= 64
+            && std::abs (firstRateSample[2] - .68 * beatSamples) <= 64
+            && std::abs (firstRateSample[3] - .82 * beatSamples) <= 64;
+        check (startsMatch, "stair-four-attacks-at-host-beat-phases");
+        check (finite && dryAfterBeat, "stair-finite-and-dry-after-beat");
+        stairEngine.release();
+    }
     {
         TimelineScratchEngine absoluteScheduleEngine;
         absoluteScheduleEngine.prepare (48000.0, 64, 2);

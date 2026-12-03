@@ -150,7 +150,7 @@ void PluginStateModel::setInternalTimeSignature (int numerator, int denominator)
 }
 void PluginStateModel::setProjectPresetId (int id)
 {
-    ui.projectPresetId = juce::jlimit (0, 2, id);
+    ui.projectPresetId = juce::jlimit (0, 3, id);
     notifyDspTimingChanged();
 }
 juce::String PluginStateModel::projectPresetText (int presetId) noexcept
@@ -160,6 +160,7 @@ juce::String PluginStateModel::projectPresetText (int presetId) noexcept
         case 0:  return "Init";
         case 1:  return "BRAVO 1";
         case 2:  return "BRAVO 2";
+        case 3:  return "BRAVO PATTERN";
         default: return "Init";
     }
 }

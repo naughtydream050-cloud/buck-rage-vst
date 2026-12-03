@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "approved_by": "Sol",
+  "user_approval": "2026-12-03 user reply: どうぞ, to fixed BAR 61/81/96 stair prototype design",
+  "task_id": "TOYOTOMI-BRAVO-PATTERN-DSP-001",
+  "task_class": "CRITICAL",
+  "risk_class": "realtime-dsp",
+  "repo_path": "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority",
+  "base_commit": "358b69ff6fc53c5c6ade87157f217b331110fbe7",
+  "plan_path": "docs/BRAVO_TEN_SONG_PATTERN_PLAN_20261203.md",
+  "plan_sha256": "334f01e205e188189983f3bac53df4e0d6b805fee9ea73d1d44b0cda33a867c8",
+  "criteria_path": "docs/BRAVO_TEN_SONG_PATTERN_AC.json",
+  "criteria_sha256": "ac46602f4700728806109253d992688382dc94ccbe00264c0d5ddd8e79eb355c",
+  "task_spec_path": "docs/BRAVO_PATTERN_DSP_WORKER_TASK.md",
+  "task_spec_sha256": "f01409e121ddd0c5ea4f38895ee34d150ab830e724ad0d15104ef1b8644887ee",
+  "allowed_paths": ["source/timelinescratchengine.h", "source/timelinescratchengine.cpp", "tests/timelinescratchenginetests.cpp"],
+  "verification_command": ["git", "-C", "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority", "diff", "--check"],
+  "approval_scope": "bounded local DSP prototype only; no CI, D bundle, candidate, final or FL claim"
+}

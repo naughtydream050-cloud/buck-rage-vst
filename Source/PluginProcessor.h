@@ -80,7 +80,7 @@ private:
     std::atomic<int> internalTimeSigNumeratorForDsp { 4 }, internalTimeSigDenominatorForDsp { 4 };
     std::atomic<int> currentTimelineSlot { -1 };
     std::array<std::atomic<uint64_t>, PluginStateModel::kNumBars> dspSlots;
-    std::array<TimelineScratchEngine::Slot, PluginStateModel::kNumBars> bravo1Slots, bravo2Slots;
+    std::array<TimelineScratchEngine::Slot, PluginStateModel::kNumBars> bravo1Slots, bravo2Slots, bravoPatternSlots;
     TimelineScratchEngine scratchEngine;
     juce::AudioBuffer<float> xyDryBuffer, xyRenderedBuffer, xyReadyMask;
     XYPadEngine::Transport xyTransport;

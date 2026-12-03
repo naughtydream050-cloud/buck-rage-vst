@@ -109,7 +109,7 @@ int main()
            && restored.getUiState().internalTimeSigDenominator == 8
            && restored.getUiState().projectPresetId == 0,
            "top-controls-round-trip");
-    for (int profileId = 1; profileId <= 2; ++profileId)
+    for (int profileId = 1; profileId <= 3; ++profileId)
     {
         restored.setProjectPresetId (profileId);
         PluginStateModel profileRestored;
@@ -120,7 +120,7 @@ int main()
                "bravo-profile-id-round-trip-preserves-manual-slots");
     }
     restored.setProjectPresetId (99);
-    check (restored.getUiState().projectPresetId == 2,
+    check (restored.getUiState().projectPresetId == 3,
            "bravo-profile-id-clamped");
     PluginStateModel noSelectionRestored;
     PluginStateModel freshState;
