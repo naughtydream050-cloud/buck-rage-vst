@@ -1,0 +1,5 @@
+{
+  "qualityGates": {
+    "ui-precedent": {"required": true, "command": ["python", "tools/verify_lamp_repair.py"]}
+  }
+}

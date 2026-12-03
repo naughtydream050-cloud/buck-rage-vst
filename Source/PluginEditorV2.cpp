@@ -639,17 +639,12 @@ public:
         drawNativeValue (g, assets.nativeDisplay, PluginStateModel::projectPresetText (ui.projectPresetId),
                          GeneratedLayout::presetValueBounds(), 10.0f, juce::Justification::centredLeft);
         const auto hostLampBounds = GeneratedLayout::hostSyncLampBounds();
-        // The native lamp is circular; clipping its own 11x12 canvas keeps
-        // the faceplate texture at the corners instead of exposing a dark
-        // rectangular image backing.
+        // The faceplate has a rectangular alpha hole here. Like BYPASS,
+        // the opaque native state sprite must cover the WHOLE rectangle;
+        // circular clipping exposes the transparent corners as black squares.
         const auto drawHostLamp = [&] (const juce::Image& lamp)
         {
-            g.saveState();
-            juce::Path circularLampMask;
-            circularLampMask.addEllipse (hostLampBounds.toFloat());
-            g.reduceClipRegion (circularLampMask);
             drawNative (g, lamp, hostLampBounds);
-            g.restoreState();
         };
         drawHostLamp (hostSync ? assets.hostSyncLampOn : assets.hostSyncLampOff);
         if (hostSync && playing >= 0)

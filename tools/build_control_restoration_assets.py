@@ -64,6 +64,19 @@ def active_rec(image: Image.Image) -> Image.Image:
     return result
 
 
+def idle_rec(image: Image.Image) -> Image.Image:
+    """Extinguish only the existing red lamp, not the REC label or button."""
+    result = image.copy().convert("RGBA")
+    pixels = result.load()
+    for y in range(4, min(20, result.height)):
+        for x in range(4, min(24, result.width)):
+            r, g, b, a = pixels[x, y]
+            if a and r > g * 1.25 and r > b * 1.25:
+                dark = int((r * 0.2126 + g * 0.7152 + b * 0.0722) * 0.45)
+                pixels[x, y] = (dark, dark, dark, a)
+    return result
+
+
 def opaque(image: Image.Image) -> bool:
     return image.getchannel("A").getextrema() == (255, 255)
 
@@ -100,7 +113,8 @@ def main() -> None:
         normal = faceplate.crop((x, y, x + width, y + height)).convert("RGBA")
         states = {"normal": normal, "hover": warm_hover(normal), "pressed": recessed(normal)}
         if control == "rec":
-            states = {f"idle_{name}": image for name, image in states.items()}
+            idle = idle_rec(normal)
+            states = {"idle_normal": idle, "idle_hover": warm_hover(idle), "idle_pressed": recessed(idle)}
             active = active_rec(normal)
             states.update({"active_normal": active, "active_hover": warm_hover(active), "active_pressed": recessed(active)})
         records = {}

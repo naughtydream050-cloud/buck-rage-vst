@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "toyotomi-native-bypass",
+  "bundle_id": "toyotomi-ui-lamp-repair-minimum",
+  "file_refs": [
+    "Resources/ui-v2/runtime-1024/standalone/bypass_off.png",
+    "Resources/ui-v2/runtime-1024/standalone/bypass_on.png"
+  ]
+}

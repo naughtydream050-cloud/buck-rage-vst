@@ -147,7 +147,7 @@
       "states": {
         "idle_normal": {
           "file": "control_restoration_rec_idle_normal.png",
-          "sha256": "b52c8cabb201d40a62024285edaaa504934d324a3b7f4a16f0d0196088d88d08",
+          "sha256": "34c7331f8b8647609192e4e2be1e7aaf413d67ba6a5c0d475a99d669c168a17a",
           "rgba_size": [
             59,
             23
@@ -158,7 +158,7 @@
         },
         "idle_hover": {
           "file": "control_restoration_rec_idle_hover.png",
-          "sha256": "5d002c99114f7ca1f4317cf5c957b878816dc3a897159ee2df3fcb2bfae8f868",
+          "sha256": "4b95ddd692e31165a90bb02e7d36f6d4456957dad41ac4c4ee25e23e406b9a84",
           "rgba_size": [
             59,
             23
@@ -169,7 +169,7 @@
         },
         "idle_pressed": {
           "file": "control_restoration_rec_idle_pressed.png",
-          "sha256": "38a6271cd9dcf6075f0c4a63ee7c9b7079288b0d664f7a57bb2e8dd7448769e9",
+          "sha256": "da1d77ecaa87f3bef6ea62c5fc454b1026f8e5b08c53e5342fa0cf6ed6b52aa4",
           "rgba_size": [
             59,
             23

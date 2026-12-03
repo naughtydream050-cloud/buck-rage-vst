@@ -2506,6 +2506,21 @@ int main()
                    "v2-project-preset-arrows-wrap-render-text-and-preserve-manual-bar");
     topControlsPlayHead.set (false, 0.0);
     processor.processBlock (topControlsAudio, topControlsMidi);
+    // The faceplate's 11x12 transparent hole must be fully covered in BOTH
+    // states, including the corners outside the circular metal lamp.
+    for (const auto enabled : { false, true })
+    {
+        processor.setHostSyncEnabled (enabled);
+        const auto lampRender = render (*editor);
+        const auto lampSprite = resourceImage (enabled ? "ui_polish_host_sync_on_png" : "ui_polish_host_sync_off_png");
+        const auto bounds = GeneratedLayout::hostSyncLampBounds();
+        bool covered = lampSprite.isValid();
+        for (const auto corner : { juce::Point<int> { 0, 0 }, juce::Point<int> { 10, 0 },
+                                   juce::Point<int> { 0, 11 }, juce::Point<int> { 10, 11 } })
+            covered = covered && lampRender.getPixelAt (bounds.getX() + corner.x, bounds.getY() + corner.y)
+                                    == lampSprite.getPixelAt (corner.x, corner.y);
+        pass &= check (covered, "v2-host-sync-corners-cover-transparent-faceplate-hole");
+    }
     processor.setHostSyncEnabled (true);
     processor.setPlayHead (nullptr);
     // A fresh instance owns no selected timeline slot. Defaults remain valid
@@ -3331,6 +3346,12 @@ int main()
     const auto recActive = render (*editor);
     pass &= check (cropsDiffer (recIdle, recActive, GeneratedLayout::xyRecBounds()),
                    "v2-xy-rec-active-is-a-distinct-native-sprite");
+    const auto recLamp = GeneratedLayout::xyRecBounds().getPosition() + juce::Point<int> { 18, 11 };
+    const auto unlit = recIdle.getPixelAt (recLamp.x, recLamp.y);
+    const auto lit = recActive.getPixelAt (recLamp.x, recLamp.y);
+    pass &= check (unlit.getRed() < 40 && unlit.getGreen() < 40 && unlit.getBlue() < 40
+                && lit.getRed() > unlit.getRed() * 4 && lit.getRed() > lit.getGreen() * 2,
+                   "v2-xy-rec-off-neutral-on-red-in-rendered-output");
     const auto firstXY = juce::Point<int> { xyPad.getX() + 15, xyPad.getBottom() - 15 };
     const auto secondXY = juce::Point<int> { xyPad.getRight() - 16, xyPad.getY() + 16 };
     pass &= check (v2->debugXYAt (firstXY, 0.0) && v2->debugXYAt (secondXY, 0.5),
