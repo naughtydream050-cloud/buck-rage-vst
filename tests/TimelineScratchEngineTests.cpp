@@ -348,47 +348,62 @@ int main()
     check (patternSparse && pattern.slotAt (100).preset == TimelineScratchEngine::Preset::off,
            "bravo-pattern-sparse-absolute-bars-and-dry-ending");
     {
-        TimelineScratchEngine stairEngine;
-        stairEngine.prepare (48000.0, 64, 2);
-        juce::AudioBuffer<float> stairAudio (2, 64);
-        const auto drySlots = slots (TimelineScratchEngine::Preset::off,
-                                     TimelineScratchEngine::Length::oneBar);
-        for (int block = 0; block < 400; ++block)
-        {
-            fill (stairAudio, .375f);
-            stairEngine.process (stairAudio, transport (0, 0.0), drySlots);
-        }
-        auto stairSlots = drySlots;
-        stairSlots[1] = { TimelineScratchEngine::Preset::stairAccelerate,
-                          TimelineScratchEngine::Length::quarter, 1.0f, 0.0f, 1.0f };
-        constexpr double beatSamples = 24000.0; // 120 BPM at 48 kHz.
-        std::array<int, 4> firstRateSample { -1, -1, -1, -1 };
-        bool finite = true, dryAfterBeat = true;
-        for (int block = 0; block < 400; ++block)
-        {
-            const auto firstSample = block * 64;
-            auto t = transport (1, (double) firstSample / (beatSamples * 4.0));
-            t.barPhasePerSample = 1.0 / (beatSamples * 4.0);
-            t.secondsPerQuarter = 0.5;
-            fill (stairAudio, .375f);
-            stairEngine.process (stairAudio, t, stairSlots);
-            const auto rate = stairEngine.getDiagnostics().readRate;
-            for (int i = 0; i < 4; ++i)
-                if (firstRateSample[(size_t) i] < 0
-                    && std::abs (rate - std::array<double, 4> { .8, 1.0, 1.25, 1.6 }[(size_t) i]) < .001)
-                    firstRateSample[(size_t) i] = firstSample;
-            finite &= boundedFinite (stairAudio);
-            if (firstSample >= (int) beatSamples + 512)
-                dryAfterBeat &= stairAudio.getSample (0, 63) == .375f
-                    && stairAudio.getSample (1, 63) == .375f;
-        }
-        const auto startsMatch = firstRateSample[0] >= 0
-            && std::abs (firstRateSample[1] - .42 * beatSamples) <= 64
-            && std::abs (firstRateSample[2] - .68 * beatSamples) <= 64
-            && std::abs (firstRateSample[3] - .82 * beatSamples) <= 64;
-        check (startsMatch, "stair-four-attacks-at-host-beat-phases");
-        check (finite && dryAfterBeat, "stair-finite-and-dry-after-beat");
-        stairEngine.release();
+        bool allAttackPhasesMatch = true, allFinite = true, allDryAfterBeat = true;
+        constexpr std::array<double, 3> sampleRates { 44100.0, 48000.0, 96000.0 };
+        constexpr std::array<int, 4> blockSizes { 32, 64, 127, 512 };
+        constexpr std::array<double, 4> attackRates { .8, 1.0, 1.25, 1.6 };
+        for (const auto sampleRate : sampleRates)
+            for (const auto blockSize : blockSizes)
+            {
+                TimelineScratchEngine stairEngine;
+                stairEngine.prepare (sampleRate, blockSize, 2);
+                juce::AudioBuffer<float> stairAudio (2, blockSize);
+                const auto drySlots = slots (TimelineScratchEngine::Preset::off,
+                                             TimelineScratchEngine::Length::oneBar);
+                const auto beatSamples = sampleRate * .5; // 120 BPM.
+                const auto warmupBlocks = (int) std::ceil (sampleRate * .25 / blockSize);
+                for (int block = 0; block < warmupBlocks; ++block)
+                {
+                    fill (stairAudio, .375f);
+                    stairEngine.process (stairAudio, transport (0, 0.0), drySlots);
+                }
+                auto stairSlots = drySlots;
+                stairSlots[1] = { TimelineScratchEngine::Preset::stairAccelerate,
+                                  TimelineScratchEngine::Length::quarter, 1.0f, 0.0f, 1.0f };
+                std::array<int, 4> firstRateSample { -1, -1, -1, -1 };
+                bool finite = true, dryAfterBeat = true;
+                const auto totalSamples = (int) std::ceil (beatSamples + 1024.0);
+                const auto blocks = (totalSamples + blockSize - 1) / blockSize;
+                for (int block = 0; block < blocks; ++block)
+                {
+                    const auto firstSample = block * blockSize;
+                    auto t = transport (1, (double) firstSample / (beatSamples * 4.0));
+                    t.barPhasePerSample = 1.0 / (beatSamples * 4.0);
+                    t.secondsPerQuarter = .5;
+                    fill (stairAudio, .375f);
+                    stairEngine.process (stairAudio, t, stairSlots);
+                    const auto rate = stairEngine.getDiagnostics().readRate;
+                    for (size_t i = 0; i < attackRates.size(); ++i)
+                        if (firstRateSample[i] < 0 && std::abs (rate - attackRates[i]) < .001)
+                            firstRateSample[i] = firstSample;
+                    finite &= boundedFinite (stairAudio);
+                    for (int i = 0; i < blockSize; ++i)
+                        if (firstSample + i >= (int) beatSamples + 512)
+                            dryAfterBeat &= stairAudio.getSample (0, i) == .375f
+                                && stairAudio.getSample (1, i) == .375f;
+                }
+                allAttackPhasesMatch &= firstRateSample[0] >= 0;
+                for (size_t i = 1; i < attackRates.size(); ++i)
+                    allAttackPhasesMatch &= firstRateSample[i] >= 0
+                        && std::abs (firstRateSample[i] -
+                                     std::array<double, 4> { 0.0, .42, .68, .82 }[i] * beatSamples)
+                            <= blockSize;
+                allFinite &= finite;
+                allDryAfterBeat &= dryAfterBeat;
+                stairEngine.release();
+            }
+        check (allAttackPhasesMatch, "stair-four-attacks-at-host-beat-phases-44100-48000-96000-fixed-variable-blocks");
+        check (allFinite && allDryAfterBeat, "stair-finite-and-sample-exact-dry-after-beat");
     }
     {
         TimelineScratchEngine absoluteScheduleEngine;
