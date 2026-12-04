@@ -137,7 +137,7 @@ bool renderScratchWav (const char* presetName, TimelineScratchEngine::Preset pre
     for (int offset = 0; offset < totalSamples; offset += blockSize)
     {
         const auto samples = juce::jmin (blockSize, totalSamples - offset);
-        fillTone (block, sourceSample);
+        fillTone (block, sourceSample + offset);
         if (samples < blockSize) block.clear (0, samples, blockSize - samples);
         auto t = transport (1, (double) offset / (sampleRate * quartersPerBar * 60.0 / bpm));
         engine.process (block, t, slotSet);
