@@ -339,10 +339,10 @@ int main()
     for (int bar = 1; bar <= 100; ++bar)
     {
         const auto& slot = pattern.slotAt (bar - 1);
-        const auto active = bar == 61 || bar == 81 || bar == 96;
+        const auto active = bar == 21 || bar == 41 || bar == 61;
         patternSparse &= active ? slot.preset == TimelineScratchEngine::Preset::stairAccelerate
                 && slot.length == TimelineScratchEngine::Length::quarter
-                && slot.depth == (bar == 81 ? .45f : .85f)
+                && slot.depth == .85f
             : slot.preset == TimelineScratchEngine::Preset::off;
     }
     check (patternSparse && pattern.slotAt (100).preset == TimelineScratchEngine::Preset::off,

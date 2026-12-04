@@ -38,10 +38,10 @@ inline std::array<Slot, kSongScheduleBars> makeSongSchedule (int profileId) noex
     else if (profileId == 3)
     {
         // A sparse designed template, not a transcription of any source song.
-        for (const auto bar : { 61, 81, 96 })
+        for (const auto bar : { 21, 41, 61 })
             slots[(size_t) (bar - 1)] = { Preset::stairAccelerate,
                 TimelineScratchEngine::Length::quarter, 1.0f, 0.0f,
-                bar == 81 ? 0.45f : 0.85f };
+                0.85f };
     }
     return slots;
 }
