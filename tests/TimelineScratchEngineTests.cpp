@@ -406,6 +406,57 @@ int main()
         check (allFinite && allDryAfterBeat, "stair-finite-and-sample-exact-dry-after-beat");
     }
     {
+        TimelineScratchEngine stereoStair;
+        stereoStair.prepare (48000.0, 64, 2);
+        juce::AudioBuffer<float> stereoAudio (2, 64);
+        fillHistory (stereoStair, stereoAudio);
+        auto stairSlots = slots (TimelineScratchEngine::Preset::off,
+                                 TimelineScratchEngine::Length::oneBar);
+        stairSlots[1] = { TimelineScratchEngine::Preset::stairAccelerate,
+                          TimelineScratchEngine::Length::quarter, 1.0f, 0.0f, 1.0f };
+        constexpr double beatSamples = 24000.0;
+        constexpr std::array<double, 4> windowStart { .08, .45, .70, .84 };
+        constexpr std::array<double, 4> windowEnd { .30, .62, .80, .96 };
+        constexpr std::array<int, 4> quarterCycleShift { 143, 115, 92, 72 };
+        std::array<std::vector<float>, 4> left, right;
+        for (int firstSample = 0; firstSample < (int) beatSamples; firstSample += 64)
+        {
+            auto t = transport (1, (double) firstSample / (beatSamples * 4.0));
+            t.barPhasePerSample = 1.0 / (beatSamples * 4.0);
+            t.secondsPerQuarter = .5;
+            fillTone (stereoAudio, 1000000 + firstSample);
+            stereoStair.process (stereoAudio, t, stairSlots);
+            for (int sample = 0; sample < 64; ++sample)
+            {
+                const auto phase = (firstSample + sample) / beatSamples;
+                for (size_t attack = 0; attack < windowStart.size(); ++attack)
+                    if (phase >= windowStart[attack] && phase < windowEnd[attack])
+                    {
+                        left[attack].push_back (stereoAudio.getSample (0, sample));
+                        right[attack].push_back (stereoAudio.getSample (1, sample));
+                    }
+            }
+        }
+        bool sharedStereoTimeline = true;
+        for (size_t attack = 0; attack < windowStart.size(); ++attack)
+        {
+            const auto shift = quarterCycleShift[attack];
+            double dot = 0.0, leftEnergy = 0.0, rightEnergy = 0.0;
+            for (size_t sample = 0; sample + (size_t) shift < left[attack].size(); ++sample)
+            {
+                const auto l = left[attack][sample + (size_t) shift];
+                const auto r = right[attack][sample];
+                dot += (double) l * r;
+                leftEnergy += (double) l * l;
+                rightEnergy += (double) r * r;
+            }
+            const auto correlation = dot / std::sqrt (leftEnergy * rightEnergy);
+            sharedStereoTimeline &= std::isfinite (correlation) && correlation > .98;
+        }
+        check (sharedStereoTimeline, "stair-stereo-channels-share-one-read-timeline-at-all-four-rates");
+        stereoStair.release();
+    }
+    {
         TimelineScratchEngine absoluteScheduleEngine;
         absoluteScheduleEngine.prepare (48000.0, 64, 2);
         juce::AudioBuffer<float> absoluteScheduleAudio (2, 64);
