@@ -278,7 +278,8 @@ XyIntegrationRender renderProcessorXyIntegration (bool addTrajectory,
     constexpr int blockSize = 512;
     constexpr int blocksPerBar = 75;
     juce::MidiBuffer midi;
-    ToyotomiHideyoshiAudioProcessor processor;
+    auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& processor = *processorOwner;
     processor.prepareToPlay (rate, blockSize);
     processor.setHostSyncEnabled (true);
     auto& state = processor.getStateModel();
@@ -374,7 +375,8 @@ bool testXyDoesNotSpillIntoNextBar()
     {
         const auto samplesPerBar = juce::roundToInt (rate * 4.0 * 60.0 / bpm);
         const auto totalSamples = samplesPerBar * 2 + nominalBlockSize;
-        ToyotomiHideyoshiAudioProcessor processor;
+        auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& processor = *processorOwner;
         processor.prepareToPlay (rate, nominalBlockSize + nominalBlockSize / 2);
         processor.setHostSyncEnabled (true);
         auto& state = processor.getStateModel();
@@ -522,7 +524,8 @@ bool testXyDoesNotSpillIntoNextBarGlmPartial()
                                int firstBlock) -> std::pair<std::vector<float>, bool>
     {
         constexpr int totalSamples = samplesPerBar * 2;
-        ToyotomiHideyoshiAudioProcessor processor;
+        auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& processor = *processorOwner;
         processor.prepareToPlay (rate, blockSize);
         processor.setHostSyncEnabled (true);
         auto& state = processor.getStateModel();
@@ -906,7 +909,8 @@ bool testUnavailableLiveXyPreservesPresetPerSample()
 
 bool testProcessorDeclaresAndImplementsFixed1024SampleLatency()
 {
-    ToyotomiHideyoshiAudioProcessor processor;
+    auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& processor = *processorOwner;
     constexpr double rate = 48000.0;
     constexpr int latency = 1024;
     processor.prepareToPlay (rate, latency);
@@ -977,7 +981,8 @@ CountTailRender renderCountTailCase (PluginStateModel::ScratchPreset first,
     constexpr int blockSize = 256, latency = 1024;
     constexpr int barSamples = 48000;
     constexpr int totalSamples = barSamples * 3 + latency + blockSize;
-    ToyotomiHideyoshiAudioProcessor processor;
+    auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& processor = *processorOwner;
     processor.prepareToPlay (rate, blockSize);
     processor.setHostSyncEnabled (true);
     auto& state = processor.getStateModel();
@@ -1140,7 +1145,8 @@ bool testXyTransportUsesProcessorClock()
 
     // Host Sync ON: each sample's XY BAR/phase follows an independent PPQ
     // clock, including a tempo change and non-zero starting position.
-    ToyotomiHideyoshiAudioProcessor hostProcessor;
+    auto hostProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& hostProcessor = *hostProcessorOwner;
     hostProcessor.prepareToPlay (rate, 1024);
     hostProcessor.setHostSyncEnabled (true);
     TestPlayHead hostHead;
@@ -1182,7 +1188,8 @@ bool testXyTransportUsesProcessorClock()
 
     // Host Sync OFF: deliberately unrelated host PPQ must not affect XY phase;
     // the internal musical clock is continuous across variable blocks.
-    ToyotomiHideyoshiAudioProcessor internalProcessor;
+    auto internalProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& internalProcessor = *internalProcessorOwner;
     internalProcessor.prepareToPlay (rate, 1024);
     internalProcessor.setHostSyncEnabled (false);
     internalProcessor.getStateModel().setInternalBpm (133.0);
@@ -1221,7 +1228,8 @@ bool testXyTransportUsesProcessorClock()
 
     // A predicted mid-block loop must be forwarded to XY with exact boundary
     // and target BAR/phase, rather than restarting at the block origin.
-    ToyotomiHideyoshiAudioProcessor loopProcessor;
+    auto loopProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& loopProcessor = *loopProcessorOwner;
     loopProcessor.prepareToPlay (rate, 256);
     loopProcessor.setHostSyncEnabled (true);
     TestPlayHead loopHead;
@@ -1271,7 +1279,8 @@ bool testAbsoluteHostBarSync()
     juce::MidiBuffer midi;
     for (const auto& mapping : mappings)
     {
-        ToyotomiHideyoshiAudioProcessor processor;
+        auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& processor = *processorOwner;
         processor.prepareToPlay (48000.0, 64);
         processor.setHostSyncEnabled (true);
         processor.getStateModel().setSlotPreset (mapping.slot, PluginStateModel::ScratchPreset::drag);
@@ -1295,7 +1304,8 @@ bool testAbsoluteHostBarSync()
         processor.setPlayHead (nullptr);
     }
 
-    ToyotomiHideyoshiAudioProcessor seekProcessor;
+    auto seekProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& seekProcessor = *seekProcessorOwner;
     seekProcessor.prepareToPlay (48000.0, 64);
     seekProcessor.setHostSyncEnabled (true);
     TestPlayHead seekHead;
@@ -1323,7 +1333,8 @@ bool testAbsoluteHostBarSync()
     pass &= check (seekProcessor.getCurrentTimelineSlot() == 3 && diagnostics.playingBar == 3
                    && diagnostics.transportResetCount == resets + 1, "same-bar-phase-seek-reenters-once");
 
-    ToyotomiHideyoshiAudioProcessor stoppedSeekProcessor;
+    auto stoppedSeekProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& stoppedSeekProcessor = *stoppedSeekProcessorOwner;
     stoppedSeekProcessor.prepareToPlay (48000.0, 64);
     stoppedSeekProcessor.setHostSyncEnabled (true);
     stoppedSeekProcessor.getStateModel().selectBar (10);
@@ -1343,7 +1354,8 @@ bool testAbsoluteHostBarSync()
                    && stoppedSeekProcessor.getStateModel().getUiState().selectedBar == 10,
                    "stopped-host-seek-preserves-yellow-edit-selection");
 
-    ToyotomiHideyoshiAudioProcessor stopRestartProcessor;
+    auto stopRestartProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& stopRestartProcessor = *stopRestartProcessorOwner;
     stopRestartProcessor.prepareToPlay (48000.0, 64);
     stopRestartProcessor.setHostSyncEnabled (true);
     TestPlayHead stopRestartHead;
@@ -1361,7 +1373,8 @@ bool testAbsoluteHostBarSync()
                    && stopRestartProcessor.getScratchDiagnostics().transportResetCount == resetsAtStop + 1,
                    "host-stop-clears-continuity-anchor-before-absolute-restart");
 
-    ToyotomiHideyoshiAudioProcessor tempoChangeProcessor;
+    auto tempoChangeProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& tempoChangeProcessor = *tempoChangeProcessorOwner;
     tempoChangeProcessor.prepareToPlay (48000.0, 64);
     tempoChangeProcessor.setHostSyncEnabled (true);
     TestPlayHead tempoChangeHead;
@@ -1375,7 +1388,8 @@ bool testAbsoluteHostBarSync()
                    && tempoChangeProcessor.getCurrentTimelineSlot() == 3,
                    "host-tempo-change-preserves-absolute-bar-and-does-not-reset");
 
-    ToyotomiHideyoshiAudioProcessor stalePpqProcessor;
+    auto stalePpqProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& stalePpqProcessor = *stalePpqProcessorOwner;
     stalePpqProcessor.prepareToPlay (48000.0, 512);
     stalePpqProcessor.setHostSyncEnabled (true);
     TestPlayHead stalePpqHead;
@@ -1393,7 +1407,8 @@ bool testAbsoluteHostBarSync()
                    && stalePpqProcessor.getScratchDiagnostics().transportResetCount == beforeStale,
                    "stale-ppq-extrapolates-with-continuous-sample-position");
 
-    ToyotomiHideyoshiAudioProcessor staleSamplesProcessor;
+    auto staleSamplesProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& staleSamplesProcessor = *staleSamplesProcessorOwner;
     staleSamplesProcessor.prepareToPlay (48000.0, 512);
     staleSamplesProcessor.setHostSyncEnabled (true);
     TestPlayHead staleSamplesHead;
@@ -1409,7 +1424,8 @@ bool testAbsoluteHostBarSync()
     pass &= check (staleSamplesProcessor.getScratchDiagnostics().transportResetCount == 1,
                    "stale-sample-position-does-not-reset-valid-ppq-progression");
 
-    ToyotomiHideyoshiAudioProcessor unavailableProcessor;
+    auto unavailableProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& unavailableProcessor = *unavailableProcessorOwner;
     unavailableProcessor.prepareToPlay (48000.0, 64);
     unavailableProcessor.setHostSyncEnabled (true);
     TestPlayHead unavailableHead;
@@ -1431,7 +1447,8 @@ bool testHostPpqJitterAndVariableBlocksDoNotReset()
     constexpr double ppqPerSample = bpm / (60.0 * sampleRate);
     constexpr int maxBlockSize = 256;
 
-    ToyotomiHideyoshiAudioProcessor processor;
+    auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& processor = *processorOwner;
     processor.prepareToPlay (sampleRate, maxBlockSize);
     processor.setHostSyncEnabled (true);
     TestPlayHead head;
@@ -1505,7 +1522,8 @@ bool testPredictedMotionLoopConfirmation()
                                PluginStateModel::ScratchPreset::transform,
                                PluginStateModel::ScratchPreset::zigzag })
     {
-        ToyotomiHideyoshiAudioProcessor processor;
+        auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& processor = *processorOwner;
         processor.prepareToPlay (sampleRate, blockSize);
         for (int bar = 0; bar < loopBars; ++bar)
         {
@@ -1588,7 +1606,8 @@ bool testMotionWetSurvivesThreeHostLoops()
                                    PluginStateModel::ScratchPreset::transform,
                                    PluginStateModel::ScratchPreset::zigzag })
         {
-            ToyotomiHideyoshiAudioProcessor processor;
+            auto processorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+            auto& processor = *processorOwner;
             processor.prepareToPlay (sampleRate, blockSize);
             for (int bar = 0; bar < loopBars; ++bar)
             {
@@ -2722,7 +2741,8 @@ int main()
     // Some FL transport callbacks expose a stale time-in-samples value even
     // while PPQ progresses normally. That must not reset capture history on
     // every block or leave BACKSPIN permanently Dry.
-    ToyotomiHideyoshiAudioProcessor staleSampleProcessor;
+    auto staleSampleProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& staleSampleProcessor = *staleSampleProcessorOwner;
     juce::AudioBuffer<float> staleSampleAudio (2, 256);
     staleSampleProcessor.prepareToPlay (48000, staleSampleAudio.getNumSamples());
     staleSampleProcessor.getStateModel().setSlotPreset (3, PluginStateModel::ScratchPreset::backspin);
@@ -2748,7 +2768,8 @@ int main()
     // FL can alternate audio block sizes. PPQ and sample positions are still
     // continuous; comparing PPQ against the current block size would reset
     // history every time a long block is followed by a short one.
-    ToyotomiHideyoshiAudioProcessor variableBlockProcessor;
+    auto variableBlockProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& variableBlockProcessor = *variableBlockProcessorOwner;
     juce::AudioBuffer<float> longBlockAudio (2, 1024), shortBlockAudio (2, 64);
     variableBlockProcessor.prepareToPlay (48000, longBlockAudio.getNumSamples());
     auto& variableBlockState = variableBlockProcessor.getStateModel();
@@ -2781,7 +2802,8 @@ int main()
                                PluginStateModel::ScratchPreset::tapeBrake,
                                PluginStateModel::ScratchPreset::drag })
     {
-        ToyotomiHideyoshiAudioProcessor audibleProcessor;
+        auto audibleProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& audibleProcessor = *audibleProcessorOwner;
         juce::AudioBuffer<float> audibleAudio (2, 256);
         audibleProcessor.prepareToPlay (48000, audibleAudio.getNumSamples());
         audibleProcessor.setHostSyncEnabled (false);
@@ -2827,7 +2849,8 @@ int main()
     // Host PPQ is absolute: the slot and red playhead must track DAW BAR
     // positions, while the yellow edit selection remains independent.
     juce::AudioBuffer<float> rebaseAudio (2, 96000);
-    ToyotomiHideyoshiAudioProcessor rebaseProcessor;
+    auto rebaseProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& rebaseProcessor = *rebaseProcessorOwner;
     rebaseProcessor.prepareToPlay (48000, rebaseAudio.getNumSamples());
     TestPlayHead rebasePlayHead;
     rebaseProcessor.setPlayHead (&rebasePlayHead);
@@ -2844,7 +2867,8 @@ int main()
     pass &= check (allRebasedBarsAddressed && rebaseResetsAfter64Bars == 1,
                    "host-absolute-ppq-addresses-bars-1-through-64-without-boundary-reset");
 
-    ToyotomiHideyoshiAudioProcessor fractionalStartProcessor;
+    auto fractionalStartProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& fractionalStartProcessor = *fractionalStartProcessorOwner;
     juce::AudioBuffer<float> fractionalStartAudio (2, 1);
     fractionalStartProcessor.prepareToPlay (48000, fractionalStartAudio.getNumSamples());
     TestPlayHead fractionalStartPlayHead;
@@ -2857,7 +2881,8 @@ int main()
                    && std::abs (fractionalStartProcessor.getScratchDiagnostics().effectPhase - 0.125) < 0.01,
                    "host-absolute-fractional-ppq-start-addresses-bar26-phase-0125");
 
-    ToyotomiHideyoshiAudioProcessor loopRebaseProcessor;
+    auto loopRebaseProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& loopRebaseProcessor = *loopRebaseProcessorOwner;
     loopRebaseProcessor.prepareToPlay (48000, rebaseAudio.getNumSamples());
     TestPlayHead loopRebasePlayHead;
     loopRebaseProcessor.setPlayHead (&loopRebasePlayHead);
@@ -2880,7 +2905,8 @@ int main()
     // a loop return to a non-origin PPQ (for example a playlist loop beginning
     // at BAR 5). isLooping indicates a loop event, but does not rebase the
     // absolute BAR address to BAR1.
-    ToyotomiHideyoshiAudioProcessor nonOriginLoopProcessor;
+    auto nonOriginLoopProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& nonOriginLoopProcessor = *nonOriginLoopProcessorOwner;
     nonOriginLoopProcessor.prepareToPlay (48000, 256);
     TestPlayHead nonOriginLoopPlayHead;
     nonOriginLoopProcessor.setPlayHead (&nonOriginLoopPlayHead);
@@ -2902,7 +2928,8 @@ int main()
     // FL may report isLooping while leaving LoopPoints unavailable.  A
     // backwards PPQ/sample jump is recognized from the host loop flag; its
     // absolute loop-start BAR is preserved.
-    ToyotomiHideyoshiAudioProcessor loopNoPointsProcessor;
+    auto loopNoPointsProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& loopNoPointsProcessor = *loopNoPointsProcessorOwner;
     juce::AudioBuffer<float> loopNoPointsAudio (2, 256);
     loopNoPointsProcessor.prepareToPlay (48000, loopNoPointsAudio.getNumSamples());
     loopNoPointsProcessor.getStateModel().setSlotPreset (3, PluginStateModel::ScratchPreset::backspin);
@@ -2936,7 +2963,8 @@ int main()
 
     // If loop metadata is absent, do not guess that a backward position is a
     // return to absolute PPQ 12 (Toyotomi BAR4); preserve the absolute slot.
-    ToyotomiHideyoshiAudioProcessor loopNoMetadataProcessor;
+    auto loopNoMetadataProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& loopNoMetadataProcessor = *loopNoMetadataProcessorOwner;
     loopNoMetadataProcessor.prepareToPlay (48000, loopNoPointsAudio.getNumSamples());
     loopNoMetadataProcessor.getStateModel().setSlotPreset (3, PluginStateModel::ScratchPreset::chirp);
     loopNoMetadataProcessor.getStateModel().setSlotLength (3, PluginStateModel::NoteLength::oneBar);
@@ -2992,7 +3020,8 @@ int main()
                                PluginStateModel::ScratchPreset::transform,
                                PluginStateModel::ScratchPreset::zigzag })
     {
-        ToyotomiHideyoshiAudioProcessor multiLoopProcessor;
+        auto multiLoopProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& multiLoopProcessor = *multiLoopProcessorOwner;
         juce::AudioBuffer<float> multiLoopAudio (2, 256);
         multiLoopProcessor.prepareToPlay (48000, multiLoopAudio.getNumSamples());
         for (int bar = 0; bar < 4; ++bar)
@@ -3117,7 +3146,8 @@ int main()
                                PluginStateModel::ScratchPreset::transform,
                                PluginStateModel::ScratchPreset::zigzag })
     {
-        ToyotomiHideyoshiAudioProcessor eightBarLoopProcessor;
+        auto eightBarLoopProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+        auto& eightBarLoopProcessor = *eightBarLoopProcessorOwner;
         juce::AudioBuffer<float> eightBarLoopAudio (2, 256);
         eightBarLoopProcessor.prepareToPlay (48000, eightBarLoopAudio.getNumSamples());
         for (int bar = 0; bar < 8; ++bar)
@@ -3213,7 +3243,8 @@ int main()
         eightBarLoopProcessor.setPlayHead (nullptr);
     }
 
-    ToyotomiHideyoshiAudioProcessor internalTimelineProcessor;
+    auto internalTimelineProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& internalTimelineProcessor = *internalTimelineProcessorOwner;
     internalTimelineProcessor.prepareToPlay (48000, 32);
     internalTimelineProcessor.setHostSyncEnabled (false);
     TestPlayHead internalTimelinePlayHead;
@@ -3232,7 +3263,8 @@ int main()
     processor.setPlayHead (&playHead);
     playHostBar (processor, playHead, 4);
     pass &= check (processor.getCurrentTimelineSlot() == 4, "v2-host-4-4-advances-one-count-per-host-bar");
-    ToyotomiHideyoshiAudioProcessor sixEightProcessor;
+    auto sixEightProcessorOwner = std::make_unique<ToyotomiHideyoshiAudioProcessor>();
+    auto& sixEightProcessor = *sixEightProcessorOwner;
     juce::AudioBuffer<float> sixEightAudio (2, 72000);
     sixEightProcessor.prepareToPlay (48000, sixEightAudio.getNumSamples());
     TestPlayHead sixEightPlayHead;

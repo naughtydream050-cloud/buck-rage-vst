@@ -358,15 +358,16 @@ int main()
             fill (stairAudio, .375f);
             stairEngine.process (stairAudio, transport (0, 0.0), drySlots);
         }
-        const auto stairSlots = slots (TimelineScratchEngine::Preset::stairAccelerate,
-                                       TimelineScratchEngine::Length::quarter);
+        auto stairSlots = drySlots;
+        stairSlots[1] = { TimelineScratchEngine::Preset::stairAccelerate,
+                          TimelineScratchEngine::Length::quarter, 1.0f, 0.0f, 1.0f };
         constexpr double beatSamples = 24000.0; // 120 BPM at 48 kHz.
         std::array<int, 4> firstRateSample { -1, -1, -1, -1 };
         bool finite = true, dryAfterBeat = true;
         for (int block = 0; block < 400; ++block)
         {
             const auto firstSample = block * 64;
-            auto t = transport (0, (double) firstSample / (beatSamples * 4.0));
+            auto t = transport (1, (double) firstSample / (beatSamples * 4.0));
             t.barPhasePerSample = 1.0 / (beatSamples * 4.0);
             t.secondsPerQuarter = 0.5;
             fill (stairAudio, .375f);
