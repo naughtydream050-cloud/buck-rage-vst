@@ -256,7 +256,7 @@ int main()
     PluginStateModel mixedMotion;
     mixedMotion.setSlotPreset (0, PluginStateModel::ScratchPreset::custom);
     mixedMotion.setSlotMotion (0, { { .1f, .2f }, { .3f, .4f } });
-    mixedMotion.setSlotXYPosition (0, .5f, .5f);
+    mixedMotion.beginSlotXYMotion (0, .5f, .5f);
     mixedMotion.appendSlotXYMotion (0, .75f, .75f, 0.5);
     check (mixedMotion.setSlotCustomEffectId (0, PluginStateModel::kBravoStairCustomEffectId),
            "setting-effect-id-accepts-custom-and-preserves-existing-data");
