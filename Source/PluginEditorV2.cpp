@@ -83,6 +83,24 @@ void drawNative (juce::Graphics& g, const juce::Image& image, juce::Rectangle<in
         g.drawImageAt (image, bounds.getX(), bounds.getY());
 }
 
+void drawBravoStairPreview (juce::Graphics& g, juce::Rectangle<int> bounds)
+{
+    juce::Graphics::ScopedSaveState save (g);
+    g.reduceClipRegion (bounds);
+    juce::Path path;
+    path.startNewSubPath ((float) bounds.getX(), (float) bounds.getY() + 17.0f);
+    path.lineTo ((float) bounds.getX() + 9.0f, (float) bounds.getY() + 17.0f);
+    path.lineTo ((float) bounds.getX() + 9.0f, (float) bounds.getY() + 13.0f);
+    path.lineTo ((float) bounds.getX() + 19.0f, (float) bounds.getY() + 13.0f);
+    path.lineTo ((float) bounds.getX() + 19.0f, (float) bounds.getY() + 9.0f);
+    path.lineTo ((float) bounds.getX() + 29.0f, (float) bounds.getY() + 9.0f);
+    path.lineTo ((float) bounds.getX() + 29.0f, (float) bounds.getY() + 5.0f);
+    path.lineTo ((float) bounds.getX() + 39.0f, (float) bounds.getY() + 5.0f);
+    g.setColour (juce::Colour (0xffb9b2a3));
+    g.strokePath (path, juce::PathStrokeType (1.15f, juce::PathStrokeType::curved,
+                                               juce::PathStrokeType::rounded));
+}
+
 juce::Rectangle<int> cellBounds (int index)
 {
     return { kCellX[(size_t) (index % 8)], kCellY[(size_t) (index / 8)], kCellWidth, kCellHeight };
@@ -601,14 +619,24 @@ public:
             // single current-preset overlay; selected+playing uses a designed
             // dual-ring shell instead of independently layered state images.
             drawNative (g, assets.barCells[(size_t) bar][(size_t) state], bounds);
+            const auto& manualSlot = processor.getStateModel().getSlot (bar);
+            const auto isCustomBravoStair = ! projectProfileActive
+                && manualSlot.preset == PluginStateModel::ScratchPreset::custom
+                && manualSlot.customEffectId == PluginStateModel::kBravoStairCustomEffectId;
+            const juce::Rectangle<int> miniBounds { bounds.getX() + 8, bounds.getY() + 36, 40, 20 };
+            if (isCustomBravoStair)
+            {
+                drawBravoStairPreview (g, miniBounds);
+                continue;
+            }
             const auto miniPreset = projectProfileActive
                 ? static_cast<int> (projectProfileSlots[(size_t) bar].preset)
-                : static_cast<int> (processor.getStateModel().getSlot (bar).preset);
+                : static_cast<int> (manualSlot.preset);
             // The new stair algorithm uses the existing zigzag mini artwork.
             const auto miniAsset = miniPreset == (int) TimelineScratchEngine::Preset::stairAccelerate
                 ? (int) TimelineScratchEngine::Preset::zigzag : miniPreset;
             drawNative (g, assets.barMinis[(size_t) miniAsset],
-                        { bounds.getX() + 8, bounds.getY() + 36, 40, 20 });
+                        miniBounds);
         }
 
         // Slot zero supplies the existing effective defaults while no BAR is

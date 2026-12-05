@@ -2373,7 +2373,18 @@ bool testCustomEffectMenuRoutingAndBarCapture()
     const auto renderedCustom = render (*editor);
     auto expectedCustomCell = resourceImage ("ui_polish_bar_03_selected_png");
     juce::Graphics expectedGraphics (expectedCustomCell);
-    expectedGraphics.drawImageAt (resourceImage ("bar_mini_custom_png"), 8, 36);
+    juce::Path expectedStairPreview;
+    expectedStairPreview.startNewSubPath (8.0f, 53.0f);
+    expectedStairPreview.lineTo (17.0f, 53.0f);
+    expectedStairPreview.lineTo (17.0f, 49.0f);
+    expectedStairPreview.lineTo (27.0f, 49.0f);
+    expectedStairPreview.lineTo (27.0f, 45.0f);
+    expectedStairPreview.lineTo (37.0f, 45.0f);
+    expectedStairPreview.lineTo (37.0f, 41.0f);
+    expectedStairPreview.lineTo (47.0f, 41.0f);
+    expectedGraphics.setColour (juce::Colour (0xffb9b2a3));
+    expectedGraphics.strokePath (expectedStairPreview,
+        juce::PathStrokeType (1.15f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     const auto actualMini = renderedCustom.getClippedImage ({ 386, 173, 40, 20 });
     const auto expectedMini = expectedCustomCell.getClippedImage ({ 8, 36, 40, 20 });
     bool previewMatchesCustom = actualMini.isValid() && expectedMini.isValid();
@@ -2384,7 +2395,7 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                 previewMatchesCustom = false;
                 break;
             }
-    pass &= check (previewMatchesCustom, "custom-bravo-bar-map-uses-custom-preview-not-zigzag");
+    pass &= check (previewMatchesCustom, "custom-bravo-bar-map-shows-state-backed-stair-preview");
 
     RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 1);
     pass &= check (state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId
