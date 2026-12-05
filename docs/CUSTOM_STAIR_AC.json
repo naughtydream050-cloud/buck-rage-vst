@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "baseline": "b685eab3378a60e86c68d87d8c4728467c271569",
+  "criteria": [
+    {"id":"AC-01","requirement":"Legacy sessions without customEffectId load with legacy CUSTOM behavior.","check":["StateModel legacy deserialize regression"]},
+    {"id":"AC-02","requirement":"The new effect ID round-trips independently per BAR without leakage.","check":["StateModel multi-BAR round-trip regression"]},
+    {"id":"AC-03","requirement":"Existing motion and XY trajectory data are preserved by serialization.","check":["StateModel motion and XY preservation regression"]},
+    {"id":"AC-04","requirement":"Existing preset IDs and parameter IDs are unchanged.","check":["Enum/parameter-ID diff audit"]},
+    {"id":"AC-05","requirement":"CUSTOM offers legacy CUSTOM and Stair Acceleration (BRAVO); cancel is a no-op.","check":["Editor menu and cancel regression"]},
+    {"id":"AC-06","requirement":"No selected BAR, BAR change, or Editor destruction cannot apply to an unintended BAR.","check":["Menu lifecycle regression"]},
+    {"id":"AC-07","requirement":"BRAVO applies the approved phases, rates, depth, length, speed and pitch.","check":["State values asserted against approved constants"]},
+    {"id":"AC-08","requirement":"Only the selected BAR routes through existing stairAccelerate; no new DSP algorithm is introduced.","check":["Processor routing regression and source diff audit"]},
+    {"id":"AC-09","requirement":"Selecting another preset clears only the effect ID and preserves legacy motion/XY.","check":["Preset-selection state regression"]},
+    {"id":"AC-10","requirement":"BAR MAP preview identifies BRAVO distinctly and does not label it ZIGZAG.","check":["State-driven preview assertion"]},
+    {"id":"AC-11","requirement":"Existing XY priority remains unchanged and is clear when XY takes priority.","check":["XY priority regression and UI state assertion"]},
+    {"id":"AC-12","requirement":"Bypass and all existing preset behavior remain unchanged.","check":["Existing bypass and preset regression suite"]},
+    {"id":"AC-13","requirement":"CUSTOM BRAVO matches BAR-61 output at identical inputs and approved phase/rate/depth values.","check":["Aligned comparison render and numeric event measurement"]},
+    {"id":"AC-14","requirement":"Adjacent empty BAR is dry; stereo, depth zero, seek/loop/stop and 1024-sample latency remain correct.","check":["Timeline and processor boundary regression suite"]},
+    {"id":"AC-15","requirement":"No audio-thread allocation, lock, UI/state access, I/O or logging is added; performance gates pass.","check":["Realtime source audit and existing performance suite"]},
+    {"id":"AC-16","requirement":"Same-source Windows CI, all deterministic tests, Jev AC review and Codex provenance review pass before D copy; no candidate/final/Program Files changes and FL remains NOT TESTED.","check":["CI artifact provenance, Jev report, diff review and D-copy hash audit"]}
+  ]
+}

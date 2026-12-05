@@ -24,6 +24,7 @@ public:
     void debugSetOutputMeterDb (float left, float right);
 
 private:
+    friend class RuntimeSmokeTestAccess;
     class Surface;
     class OutputMeter;
     class HitRegion;
@@ -52,6 +53,8 @@ private:
     void beginBpmTextEdit();
     void commitBpmTextEdit();
     void showProjectPresetMenu();
+    void showCustomEffectMenu();
+    void applyCustomEffectMenuResult (int targetBar, int menuResult);
     void stepProjectPreset (int direction);
     void timerCallback() override;
     void addImageHit (juce::Rectangle<int>, std::function<void()>);

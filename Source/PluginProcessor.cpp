@@ -101,7 +101,11 @@ bool ToyotomiHideyoshiAudioProcessor::isBusesLayoutSupported(const BusesLayout& 
 void ToyotomiHideyoshiAudioProcessor::publishPeak(std::atomic<float>&d,float v)noexcept{auto c=d.load();while(v>c&&!d.compare_exchange_weak(c,v)){}}
 uint64_t ToyotomiHideyoshiAudioProcessor::packDspSlot (const PluginStateModel::TimelineSlot& slot) noexcept
 {
-    return (uint64_t) static_cast<uint8_t> (slot.preset)
+    const auto preset = slot.preset == PluginStateModel::ScratchPreset::custom
+                     && slot.customEffectId == PluginStateModel::kBravoStairCustomEffectId
+                      ? TimelineScratchEngine::Preset::stairAccelerate
+                      : static_cast<TimelineScratchEngine::Preset> (static_cast<uint8_t> (slot.preset));
+    return (uint64_t) static_cast<uint8_t> (preset)
          | ((uint64_t) static_cast<uint8_t> (slot.length) << 4)
          | (quantise (slot.speed, PluginStateModel::kMinSpeed, PluginStateModel::kMaxSpeed) << 7)
          | (quantise (slot.pitch, PluginStateModel::kMinPitch, PluginStateModel::kMaxPitch) << 23)

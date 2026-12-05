@@ -761,7 +761,13 @@ ToyotomiHideyoshiAudioProcessorEditorV2::ToyotomiHideyoshiAudioProcessorEditorV2
     for (int index = 0; index < 16; ++index)
         addImageHit (cellBounds (index), [this, index] { stopXYRecording(); const auto page = processor.getStateModel().getUiState().selectedTab; processor.getStateModel().selectBar (page * 16 + index); });
     for (int index = 0; index < 10; ++index)
-        addImageHit (kPresets[(size_t) index], [this, index] { processor.getStateModel().setSelectedPreset ((PluginStateModel::ScratchPreset) index); });
+        addImageHit (kPresets[(size_t) index], [this, index]
+        {
+            if (index == static_cast<int> (PluginStateModel::ScratchPreset::custom))
+                showCustomEffectMenu();
+            else
+                processor.getStateModel().setSelectedPreset ((PluginStateModel::ScratchPreset) index);
+        });
     for (int index = 0; index < 5; ++index)
         addImageHit (kLengths[(size_t) index], [this, index] { processor.getStateModel().setSelectedLength ((PluginStateModel::NoteLength) index); });
     addImageHit ({ 931, 14, 80, 31 }, [this] { auto& state = processor.getStateModel(); state.setBypass (! state.getUiState().bypass); });
@@ -960,6 +966,50 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::showProjectPresetMenu()
                             else if (result == 4) processor.getStateModel().setProjectPresetId (3);
                             safeEditor->surface->repaint();
                         });
+}
+
+void ToyotomiHideyoshiAudioProcessorEditorV2::showCustomEffectMenu()
+{
+    auto& model = processor.getStateModel();
+    const auto targetBar = model.getUiState().selectedBar;
+    if (! PluginStateModel::hasSelectedBar (targetBar)) return;
+
+    const auto& slot = model.getSlot (targetBar);
+    const auto isCustom = slot.preset == PluginStateModel::ScratchPreset::custom;
+    juce::PopupMenu menu;
+    menu.setLookAndFeel (projectPresetLookAndFeel.get());
+    if (slot.xyMotionExists)
+    {
+        menu.addItem (100, "XY PAD takes priority on this BAR", false);
+        menu.addSeparator();
+    }
+    menu.addItem (1, "CUSTOM", true,
+                  isCustom && slot.customEffectId == PluginStateModel::kLegacyCustomEffectId);
+    menu.addItem (2, "Stair Acceleration (BRAVO)", true,
+                  isCustom && slot.customEffectId == PluginStateModel::kBravoStairCustomEffectId);
+
+    const auto selector = kPresets[(size_t) PluginStateModel::ScratchPreset::custom];
+    const juce::Rectangle<int> popupTarget { selector.getX(), selector.getBottom(), selector.getWidth(), 1 };
+    const auto target = localAreaToGlobal (popupTarget);
+    juce::Component::SafePointer<ToyotomiHideyoshiAudioProcessorEditorV2> safeEditor (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this)
+                            .withTargetScreenArea (target).withMinimumWidth (selector.getWidth()).withMaximumNumColumns (1),
+                        [safeEditor, targetBar] (int result)
+                        {
+                            if (safeEditor == nullptr || result == 0) return;
+                            safeEditor->applyCustomEffectMenuResult (targetBar, result);
+                        });
+}
+
+void ToyotomiHideyoshiAudioProcessorEditorV2::applyCustomEffectMenuResult (int targetBar, int menuResult)
+{
+    if (! PluginStateModel::hasSelectedBar (targetBar) || (menuResult != 1 && menuResult != 2)) return;
+    auto& state = processor.getStateModel();
+    if (state.getUiState().selectedBar != targetBar) return;
+    const auto effectId = menuResult == 2 ? PluginStateModel::kBravoStairCustomEffectId
+                                          : PluginStateModel::kLegacyCustomEffectId;
+    state.setSlotCustomEffectId (targetBar, effectId);
+    surface->repaint();
 }
 
 void ToyotomiHideyoshiAudioProcessorEditorV2::stepProjectPreset (int direction)

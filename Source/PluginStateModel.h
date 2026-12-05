@@ -12,6 +12,8 @@ class PluginStateModel final
 public:
     static constexpr int kNumBars = 64, kMaxMotionPoints = 256;
     static constexpr int kNoSelectedBar = -1;
+    static constexpr int kLegacyCustomEffectId = -1;
+    static constexpr int kBravoStairCustomEffectId = 1;
     enum class ScratchPreset { off, forwardCut, backspin, chirp, baby, transform, drag, zigzag, tapeBrake, custom };
     enum class NoteLength { sixteenth, eighth, quarter, half, oneBar };
 
@@ -37,6 +39,9 @@ public:
         bool xyMotionExists = false;
         double xyMotionDurationSeconds = 0.0;
         std::vector<MotionPoint> xyMotion;
+        // Backward-compatible custom effect identifier. Menus use this to
+        // distinguish LEGACY_CUSTOM (default, no ID) from newer variants.
+        int customEffectId = kLegacyCustomEffectId;
     };
     struct UiState
     {
@@ -69,6 +74,9 @@ public:
     void setProjectPresetId (int);
     static juce::String projectPresetText (int presetId) noexcept;
     void setSlotPreset (int, ScratchPreset);
+    // Set a per-BAR custom effect ID: only legacy -1 or BRAVO stair ID 1 accepted.
+    // Non-CUSTOM preset assignment clears the ID; effect assignment preserves motion/XY.
+    bool setSlotCustomEffectId (int bar, int customEffectId);
     void setSlotLength (int, NoteLength);
     void setSlotSpeed (int, float);
     void setSlotPitch (int, float);

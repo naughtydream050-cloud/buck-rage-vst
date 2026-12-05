@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "approved_by": "Sol",
+  "task_id": "toyotomi-custom-stair-connect-001",
+  "task_class": "CRITICAL",
+  "risk_class": "realtime-dsp",
+  "repo_path": "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority",
+  "base_commit": "b685eab3378a60e86c68d87d8c4728467c271569",
+  "plan_path": "docs/CUSTOM_STAIR_PLAN.md",
+  "criteria_path": "docs/CUSTOM_STAIR_AC.json",
+  "task_spec_path": "docs/CUSTOM_STAIR_CONNECT_TASK.md",
+  "plan_sha256": "727338502f531ad5b687ff9556650256403c0818d70497578d2244379c3de374",
+  "criteria_sha256": "af1fd0c2c22ffff5612af456cbd12978beee50d42072805a1adac7f4e6c20382",
+  "task_spec_sha256": "009ec1067b14790432114f311654e6798dec0c55c821ab8f0d9abf60fdee1771",
+  "allowed_paths": ["Source/PluginProcessor.cpp", "Source/PluginEditorV2.h", "Source/PluginEditorV2.cpp"],
+  "verification_command": ["git", "-C", "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority", "diff", "--check"]
+}

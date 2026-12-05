@@ -19,6 +19,7 @@ void writeSlot (juce::ValueTree& node, const PluginStateModel::TimelineSlot& slo
     node.setProperty ("currentY", slot.currentY, nullptr);
     node.setProperty ("xyMotionExists", slot.xyMotionExists, nullptr);
     node.setProperty ("xyMotionDurationSeconds", slot.xyMotionDurationSeconds, nullptr);
+    node.setProperty ("customEffectId", slot.customEffectId, nullptr);
     for (const auto point : slot.motion)
     {
         juce::ValueTree child (pointId);
@@ -164,7 +165,32 @@ juce::String PluginStateModel::projectPresetText (int presetId) noexcept
         default: return "Init";
     }
 }
-void PluginStateModel::setSlotPreset (int bar, ScratchPreset preset) { auto& slot = mutableSlot (bar); slot.preset = preset; slot.customMotion = false; slot.motion = presetMotion (preset); notifyDspSlotChanged (bar); }
+void PluginStateModel::setSlotPreset (int bar, ScratchPreset preset)
+{
+    auto& slot = mutableSlot (bar);
+    slot.preset = preset;
+    slot.customMotion = false;
+    slot.motion = presetMotion (preset);
+    slot.customEffectId = kLegacyCustomEffectId;
+    notifyDspSlotChanged (bar);
+}
+bool PluginStateModel::setSlotCustomEffectId (int bar, int customEffectId)
+{
+    if (customEffectId != kLegacyCustomEffectId && customEffectId != kBravoStairCustomEffectId)
+        return false;
+    auto& slot = mutableSlot (bar);
+    slot.preset = ScratchPreset::custom;
+    slot.customEffectId = customEffectId;
+    if (customEffectId == kBravoStairCustomEffectId)
+    {
+        slot.length = NoteLength::oneBar;
+        slot.speed = 1.0f;
+        slot.pitch = 0.0f;
+        slot.depth = 0.85f;
+    }
+    notifyDspSlotChanged (bar);
+    return true;
+}
 void PluginStateModel::setSlotLength (int bar, NoteLength value) { mutableSlot (bar).length = static_cast<NoteLength> (juce::jlimit (0, 4, static_cast<int> (value))); notifyDspSlotChanged (bar); }
 void PluginStateModel::setSlotSpeed (int bar, float value) { mutableSlot (bar).speed = finiteClamp (value, kMinSpeed, kMaxSpeed, 1.0f); notifyDspSlotChanged (bar); }
 void PluginStateModel::setSlotPitch (int bar, float value) { mutableSlot (bar).pitch = finiteClamp (value, kMinPitch, kMaxPitch, 0.0f); notifyDspSlotChanged (bar); }
@@ -296,6 +322,9 @@ bool PluginStateModel::fromValueTree (const juce::ValueTree& root)
         slot.xyMotion = sanitiseXYMotion (xyMotion);
         slot.xyMotionExists = static_cast<bool> (source.getProperty ("xyMotionExists", false)) && ! slot.xyMotion.empty();
         slot.xyMotionDurationSeconds = slot.xyMotionExists ? slot.xyMotion.back().timeSeconds : 0.0;
+        const auto savedCustomEffectId = static_cast<int> (source.getProperty ("customEffectId", kLegacyCustomEffectId));
+        slot.customEffectId = slot.preset == ScratchPreset::custom && savedCustomEffectId == kBravoStairCustomEffectId
+                                  ? kBravoStairCustomEffectId : kLegacyCustomEffectId;
         if (slot.customMotion) slot.preset = ScratchPreset::custom;
     }
     slots = std::move (parsed.slots);

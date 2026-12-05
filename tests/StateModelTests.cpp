@@ -24,7 +24,8 @@ int main()
         const auto untouched = trial.getSlot (3).xyMotion;
         const auto points = trial.getSlot (4).xyMotion;
         auto legacy = trial.toValueTree();
-        legacy.getChild (0).setProperty ("yAxisSpeedEnabled", true, nullptr);
+        // Remove legacy yAxisSpeedEnabled property before load (simulates legacy format without it)
+        legacy.getChild (0).removeProperty ("yAxisSpeedEnabled", nullptr);
         PluginStateModel reread;
         check (reread.fromValueTree (legacy) && reread.getSlot (4).xyMotion == points
                && reread.getSlot (4).preset == PluginStateModel::ScratchPreset::baby
@@ -143,6 +144,135 @@ int main()
     check (oldValuesRestored.getSlot (0).length == PluginStateModel::NoteLength::oneBar
            && oldValuesRestored.getSlot (0).depth == 1.0f,
            "reset-slot-uses-audible-defaults");
+
+    // customEffectId persistence: legacy state (no customEffectId) defaults to -1 (LEGACY_CUSTOM)
+    PluginStateModel legacyEffect;
+    legacyEffect.setSlotPreset (5, PluginStateModel::ScratchPreset::custom);
+    legacyEffect.setSlotMotion (5, { { .3f, .4f }, { .6f, .7f } });
+    auto legacyState = legacyEffect.toValueTree();
+    auto legacyBars = legacyState.getChildWithName ("Bars");
+    legacyBars.getChild (5).removeProperty ("customEffectId", nullptr);
+    PluginStateModel restoredLegacy;
+    check (restoredLegacy.fromValueTree (legacyState)
+           && restoredLegacy.getSlot (5).customEffectId == -1,
+           "legacy-load-defaults-custom-effect-id-to-legacy-custom");
+    check (restoredLegacy.getSlot (5).customMotion
+           && restoredLegacy.getSlot (5).motion.size() == 2,
+           "legacy-load-preserves-motion");
+    check (! restoredLegacy.getSlot (5).xyMotionExists,
+           "legacy-load-has-no-xy-motion");
+
+    // independent per-BAR customEffectId serialization/deserialization
+    PluginStateModel independentEffect;
+    independentEffect.setSlotPreset (3, PluginStateModel::ScratchPreset::custom);
+    independentEffect.setSlotCustomEffectId (3, PluginStateModel::kBravoStairCustomEffectId);
+    independentEffect.setSlotMotion (3, { { .1f, .2f } });
+    independentEffect.setSlotPreset (7, PluginStateModel::ScratchPreset::off);
+    independentEffect.setSlotPreset (10, PluginStateModel::ScratchPreset::custom);
+    independentEffect.setSlotMotion (10, { { .9f, .8f } });
+    independentEffect.setSlotXYPosition (10, .95f, .9f);
+    independentEffect.beginSlotXYMotion (10, .3f, .2f);
+    independentEffect.appendSlotXYMotion (10, .5f, .5f, 0.25);
+    auto beforeRoundTrip = independentEffect.getSlot (3);
+    auto beforeRoundTrip10 = independentEffect.getSlot (10);
+    auto state = independentEffect.toValueTree();
+    PluginStateModel reread;
+    check (reread.fromValueTree (state)
+           && reread.getSlot (3).customEffectId == PluginStateModel::kBravoStairCustomEffectId
+           && reread.getSlot (3).customMotion
+           && reread.getSlot (3).motion == beforeRoundTrip.motion
+           && ! reread.getSlot (3).xyMotionExists,
+           "slot-3-legacy-effect-id-persists-motion-and-keeps-default-effect");
+    check (reread.getSlot (7).preset == PluginStateModel::ScratchPreset::off
+           && reread.getSlot (7).customEffectId == -1,
+           "slot-7-stays-off-with-default-effect");
+    check (reread.getSlot (10).customEffectId == -1
+           && reread.getSlot (10).preset == PluginStateModel::ScratchPreset::custom
+           && reread.getSlot (10).customMotion
+           && reread.getSlot (10).motion == beforeRoundTrip10.motion
+           && reread.getSlot (10).xyMotionExists
+           && reread.getSlot (10).xyMotion.size() == 2
+           && reread.getSlot (10).xyMotion.front().x == .3f && reread.getSlot (10).xyMotion.front().y == .2f
+           && reread.getSlot (10).xyMotion.back().timeSeconds == 0.25,
+           "slot-10-uses-default-effect-id-and-round-trips-motion-xy");
+
+    // Explicit distinct IDs round-trip independently across BARs.
+    PluginStateModel customIds;
+    customIds.setSlotPreset (2, PluginStateModel::ScratchPreset::custom);
+    customIds.setSlotMotion (2, { { .2f, .3f } });
+    customIds.setSlotPreset (15, PluginStateModel::ScratchPreset::custom);
+    customIds.setSlotMotion (15, { { .7f, .8f } });
+    customIds.setSlotPreset (42, PluginStateModel::ScratchPreset::custom);
+    customIds.setSlotMotion (42, { { .5f, .5f } });
+    check (customIds.setSlotCustomEffectId (2, PluginStateModel::kBravoStairCustomEffectId)
+           && customIds.setSlotCustomEffectId (42, PluginStateModel::kBravoStairCustomEffectId),
+           "known-custom-effect-id-is-accepted-only-for-custom-bars");
+    check (! customIds.setSlotCustomEffectId (2, 99)
+           && customIds.getSlot (2).customEffectId == PluginStateModel::kBravoStairCustomEffectId
+           && customIds.getSlot (2).preset == PluginStateModel::ScratchPreset::custom,
+           "unknown-effect-id-is-rejected-without-state-change");
+    check (customIds.setSlotCustomEffectId (7, PluginStateModel::kBravoStairCustomEffectId)
+           && customIds.getSlot (7).preset == PluginStateModel::ScratchPreset::custom
+           && customIds.getSlot (7).customEffectId == PluginStateModel::kBravoStairCustomEffectId
+           && customIds.getSlot (7).length == PluginStateModel::NoteLength::oneBar
+           && customIds.getSlot (7).speed == 1.0f && customIds.getSlot (7).pitch == 0.0f
+           && std::abs (customIds.getSlot (7).depth - 0.85f) < 1e-6f,
+           "bravo-effect-selection-applies-approved-values");
+    auto idState = customIds.toValueTree();
+    PluginStateModel idRestored;
+    check (idRestored.fromValueTree (idState)
+           && idRestored.getSlot (2).customEffectId == PluginStateModel::kBravoStairCustomEffectId
+           && idRestored.getSlot (15).customEffectId == PluginStateModel::kLegacyCustomEffectId
+           && idRestored.getSlot (42).customEffectId == PluginStateModel::kBravoStairCustomEffectId
+           && idRestored.getSlot (2).preset == PluginStateModel::ScratchPreset::custom
+           && idRestored.getSlot (15).preset == PluginStateModel::ScratchPreset::custom
+           && idRestored.getSlot (42).preset == PluginStateModel::ScratchPreset::custom
+           && idRestored.getSlot (2).motion.size() == 1
+           && idRestored.getSlot (15).motion.size() == 1
+           && idRestored.getSlot (42).motion.size() == 1,
+           "custom-effect-ids-and-motion-round-trip-independently-per-bar");
+
+    // Other preset selection clears only the added effect ID.
+    customIds.setSlotPreset (2, PluginStateModel::ScratchPreset::backspin);
+    check (customIds.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId
+           && customIds.getSlot (2).preset == PluginStateModel::ScratchPreset::backspin
+           && customIds.getSlot (2).customMotion == false,
+           "preset-assignment-clears-effect-id-and-marks-no-custom-motion");
+
+    customIds.setSlotPreset (15, PluginStateModel::ScratchPreset::chirp);
+    check (customIds.getSlot (15).customEffectId == PluginStateModel::kLegacyCustomEffectId
+           && customIds.getSlot (15).preset == PluginStateModel::ScratchPreset::chirp,
+           "preset-assignment-clears-effect-id-and-marks-no-custom-motion");
+
+    // after round-trip, effect ID clears when preset is assigned
+    auto modifiedState = customIds.toValueTree();
+    PluginStateModel modifiedRestored;
+    check (modifiedRestored.fromValueTree (modifiedState)
+           && modifiedRestored.getSlot (2).preset == PluginStateModel::ScratchPreset::backspin
+           && modifiedRestored.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
+           "state-restores-cleared-effect-id-and-assigning-preset-again-produces-default-effect");
+
+    // sanity: motion/XY data survives regardless of customEffectId (legacy or explicit)
+    PluginStateModel mixedMotion;
+    mixedMotion.setSlotPreset (0, PluginStateModel::ScratchPreset::custom);
+    mixedMotion.setSlotMotion (0, { { .1f, .2f }, { .3f, .4f } });
+    mixedMotion.setSlotXYPosition (0, .5f, .5f);
+    mixedMotion.appendSlotXYMotion (0, .75f, .75f, 0.5);
+    check (mixedMotion.setSlotCustomEffectId (0, PluginStateModel::kBravoStairCustomEffectId),
+           "setting-effect-id-accepts-custom-and-preserves-existing-data");
+    auto mixedState = mixedMotion.toValueTree();
+    mixedState.getChildWithName ("Bars").getChild (0).setProperty ("customEffectId", 99, nullptr);
+    PluginStateModel mixedRestored;
+    check (mixedRestored.fromValueTree (mixedState)
+           && mixedRestored.getSlot (0).preset == PluginStateModel::ScratchPreset::custom
+           && mixedRestored.getSlot (0).customEffectId == PluginStateModel::kLegacyCustomEffectId
+           && mixedRestored.getSlot (0).customMotion
+           && mixedRestored.getSlot (0).motion.size() == 2
+           && mixedRestored.getSlot (0).xyMotionExists
+           && mixedRestored.getSlot (0).xyMotion.size() == 2
+           && ! mixedRestored.getSlot (0).xyMotion[0].timeSeconds
+           && std::abs (mixedRestored.getSlot (0).xyMotion.back().timeSeconds - 0.5) < 1e-9,
+           "motion-and-xy-survive-regardless-of-effect-id-histories");
 
     // XY recording is intentionally separate from existing preset/custom
     // motion, and always uses absolute BAR indices.

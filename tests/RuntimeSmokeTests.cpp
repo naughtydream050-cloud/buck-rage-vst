@@ -19,6 +19,23 @@
 class RuntimeSmokeTestAccess
 {
 public:
+    static TimelineScratchEngine::Slot getPackedSlot (const PluginStateModel::TimelineSlot& slot) noexcept
+    {
+        return ToyotomiHideyoshiAudioProcessor::unpackDspSlot (
+            ToyotomiHideyoshiAudioProcessor::packDspSlot (slot));
+    }
+
+    static void applyCustomEffectMenuResult (ToyotomiHideyoshiAudioProcessorEditorV2& editor,
+                                            int targetBar, int result)
+    {
+        editor.applyCustomEffectMenuResult (targetBar, result);
+    }
+
+    static void alignBravoPatternBar61LengthForCustomReference (ToyotomiHideyoshiAudioProcessor& processor) noexcept
+    {
+        processor.bravoPatternSlots[60].length = TimelineScratchEngine::Length::oneBar;
+    }
+
     static XYPadEngine::State getXyState (const ToyotomiHideyoshiAudioProcessor& processor) noexcept
     {
         return processor.xyEngine.getState (0);
@@ -2301,11 +2318,132 @@ void appendBarPixelTrace (juce::Array<juce::var>& output, const juce::var& runti
     output.add (juce::var (item));
 }
 
+bool testCustomEffectMenuRoutingAndBarCapture()
+{
+    ToyotomiHideyoshiAudioProcessor processor;
+    processor.prepareToPlay (48000.0, 512);
+    auto editorBase = std::unique_ptr<juce::AudioProcessorEditor> (processor.createEditor());
+    auto* editor = dynamic_cast<ToyotomiHideyoshiAudioProcessorEditorV2*> (editorBase.get());
+    if (editor == nullptr) return check (false, "custom-bravo-editor-created");
+    editor->setVisible (true);
+    hideTestOnlySplashOverlay (*editor);
+
+    auto& state = processor.getStateModel();
+    state.selectBar (2);
+    state.setSlotPreset (2, PluginStateModel::ScratchPreset::custom);
+    state.setSlotMotion (2, { { .15f, .25f }, { .85f, .75f } });
+    state.setSlotXYPosition (2, .35f, .65f);
+    state.beginSlotXYMotion (2, .35f, .65f);
+    state.appendSlotXYMotion (2, .7f, .8f, .4);
+    const auto originalMotion = state.getSlot (2).motion;
+    const auto originalXyMotion = state.getSlot (2).xyMotion;
+
+    state.selectBar (PluginStateModel::kNoSelectedBar);
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 2);
+    bool pass = check (state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
+                       "custom-bravo-no-selected-bar-no-apply");
+
+    state.selectBar (2);
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 0);
+    pass &= check (state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
+                   "custom-bravo-menu-cancel-is-noop");
+
+    state.selectBar (3);
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 2);
+    pass &= check (state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId
+                   && state.getSlot (3).customEffectId == PluginStateModel::kLegacyCustomEffectId,
+                   "custom-bravo-bar-change-cancels-captured-target");
+
+    state.selectBar (2);
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 2);
+    const auto& bravo = state.getSlot (2);
+    const auto packed = RuntimeSmokeTestAccess::getPackedSlot (bravo);
+    pass &= check (bravo.preset == PluginStateModel::ScratchPreset::custom
+                   && bravo.customEffectId == PluginStateModel::kBravoStairCustomEffectId
+                   && bravo.length == PluginStateModel::NoteLength::oneBar
+                   && bravo.speed == 1.0f && bravo.pitch == 0.0f
+                   && std::abs (bravo.depth - 0.85f) < 1.0e-6f
+                   && bravo.motion == originalMotion && bravo.xyMotion == originalXyMotion
+                   && packed.preset == TimelineScratchEngine::Preset::stairAccelerate
+                   && packed.length == TimelineScratchEngine::Length::oneBar
+                   && packed.speed == 1.0f && packed.pitch == 0.0f
+                   && std::abs (packed.depth - 0.85f) < 0.001f,
+                   "custom-bravo-preserves-user-data-and-packs-existing-stair-engine-values");
+
+    const auto renderedCustom = render (*editor);
+    auto expectedCustomCell = resourceImage ("ui_polish_bar_03_selected_png");
+    juce::Graphics expectedGraphics (expectedCustomCell);
+    expectedGraphics.drawImageAt (resourceImage ("bar_mini_custom_png"), 8, 36);
+    const auto actualMini = renderedCustom.getClippedImage ({ 386, 173, 40, 20 });
+    const auto expectedMini = expectedCustomCell.getClippedImage ({ 8, 36, 40, 20 });
+    bool previewMatchesCustom = actualMini.isValid() && expectedMini.isValid();
+    for (int y = 0; previewMatchesCustom && y < 20; ++y)
+        for (int x = 0; x < 40; ++x)
+            if (actualMini.getPixelAt (x, y) != expectedMini.getPixelAt (x, y))
+            {
+                previewMatchesCustom = false;
+                break;
+            }
+    pass &= check (previewMatchesCustom, "custom-bravo-bar-map-uses-custom-preview-not-zigzag");
+
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 1);
+    pass &= check (state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId
+                   && state.getSlot (2).motion == originalMotion && state.getSlot (2).xyMotion == originalXyMotion
+                   && RuntimeSmokeTestAccess::getPackedSlot (state.getSlot (2)).preset
+                        == TimelineScratchEngine::Preset::custom,
+                   "custom-bravo-switches-back-to-legacy-custom-with-motion-and-xy-preserved");
+
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 2, 2);
+    state.setSelectedPreset (PluginStateModel::ScratchPreset::backspin);
+    pass &= check (state.getSlot (2).preset == PluginStateModel::ScratchPreset::backspin
+                   && state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
+                   "selecting-other-preset-clears-custom-effect-id");
+
+    ToyotomiHideyoshiAudioProcessor customProcessor, bar61Reference;
+    customProcessor.prepareToPlay (48000.0, 512);
+    bar61Reference.prepareToPlay (48000.0, 512);
+    customProcessor.getStateModel().selectBar (60);
+    customProcessor.getStateModel().setSlotCustomEffectId (60, PluginStateModel::kBravoStairCustomEffectId);
+    bar61Reference.getStateModel().setProjectPresetId (3);
+    RuntimeSmokeTestAccess::alignBravoPatternBar61LengthForCustomReference (bar61Reference);
+    TestPlayHead customHead, referenceHead;
+    customProcessor.setPlayHead (&customHead);
+    bar61Reference.setPlayHead (&referenceHead);
+    juce::AudioBuffer<float> customBuffer (2, 512), referenceBuffer (2, 512);
+    juce::MidiBuffer midi;
+    float maxReferenceError = 0.0f;
+    for (int block = 0; block < 192; ++block)
+    {
+        const auto firstSample = block * 512;
+        const auto ppq = 240.0 + (double) firstSample / 24000.0;
+        customHead.set (true, ppq, 120.0, 4, 4, firstSample);
+        referenceHead.set (true, ppq, 120.0, 4, 4, firstSample);
+        for (int i = 0; i < 512; ++i)
+            for (int channel = 0; channel < 2; ++channel)
+            {
+                const auto sample = (float) (firstSample + i);
+                const auto value = .5f * std::sin (sample * .0071f + (float) channel * .3f);
+                customBuffer.setSample (channel, i, value);
+                referenceBuffer.setSample (channel, i, value);
+            }
+        customProcessor.processBlock (customBuffer, midi);
+        bar61Reference.processBlock (referenceBuffer, midi);
+        for (int channel = 0; channel < 2; ++channel)
+            for (int i = 0; i < 512; ++i)
+                maxReferenceError = juce::jmax (maxReferenceError,
+                    std::abs (customBuffer.getSample (channel, i) - referenceBuffer.getSample (channel, i)));
+    }
+    pass &= check (maxReferenceError < 1.0e-4f,
+                   "custom-bravo-render-matches-bar61-stair-engine-reference-at-approved-length");
+    return pass;
+}
+
 }
 
 int main()
 {
     juce::ScopedJuceInitialiser_GUI gui; bool pass=true;
+    pass &= testCustomEffectMenuRoutingAndBarCapture();
     pass &= testRealHostDiagnostic();
     pass &= testPredictedMotionLoopConfirmation();
     pass &= testMotionWetSurvivesThreeHostLoops();
