@@ -41,5 +41,6 @@ On timeout inspect partial diff and verification, retain verified progress only.
 Use DeepSeek only once and only under the current task-class fallback policy.
 Record input SHA, bundle IDs, changed paths, verification, failure stage, remaining
 work and actual model telemetry. Cost/baseline/savings are UNKNOWN if unmeasured.
-No tests have run for this feature; no implementation or new D build exists yet.
-FL validation: NOT TESTED. Do not touch candidate/final/Program Files.
+Implementation is committed on the feature branch. Latest validated source before the AC-13 clarification was `3609908f1a2b20c9c4d6883eaef477d6fc4ec9a7`; CI `47458059798` passed. Tests, artifact hashes and Jev outcomes are recorded in `reports/custom-stair-3609908/VERIFICATION.md`.
+The user selected option 1 on 2026-12-05: retain CUSTOM length `1 BAR`; BAR 61 is the effect-behavior reference, not exact-duration parity because the BRAVO PATTERN profile uses `quarter`. The AC-13 clarification is recorded in the current Plan/AC.
+Release remains pending a new same-source CI run, final Jev review and D copy. FL validation: NOT TESTED. Do not touch candidate/final/Program Files.

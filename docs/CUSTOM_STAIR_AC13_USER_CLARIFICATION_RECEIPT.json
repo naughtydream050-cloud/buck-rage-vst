@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "status": "USER_APPROVED_CLARIFICATION",
+  "approved_by": "user",
+  "approved_at": "2026-12-05",
+  "task_id": "toyotomi-custom-stair-ac13-clarification",
+  "source_head_before_amendment": "3609908f1a2b20c9c4d6883eaef477d6fc4ec9a7",
+  "choice": 1,
+  "decision": "Keep CUSTOM length at one BAR. BAR 61 is the effect-behavior reference; exact duration parity is not required because the existing BRAVO PATTERN BAR 61 profile uses quarter-note length.",
+  "previous_plan_sha256": "727338502f531ad5b687ff9556650256403c0818d70497578d2244379c3de374",
+  "previous_criteria_sha256": "af1fd0c2c22ffff5612af456cbd12978beee50d42072805a1adac7f4e6c20382",
+  "amended_plan_sha256": "b6006cab9ca88a149abd5677187f830fd482b758b55c24a0fe242671ee35091f",
+  "amended_criteria_sha256": "dc2406ec45e10675719701a2ef78f434705afc2dfe8491597a2fb9b778466957",
+  "production_dsp_change": false,
+  "requires_new_source_build_and_jevreview": true
+}

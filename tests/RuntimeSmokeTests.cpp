@@ -2415,19 +2415,19 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    && state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
                    "selecting-other-preset-clears-custom-effect-id");
 
-    ToyotomiHideyoshiAudioProcessor customProcessor, bar61Reference;
+    ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference;
     customProcessor.prepareToPlay (48000.0, 512);
-    bar61Reference.prepareToPlay (48000.0, 512);
+    approvedStairReference.prepareToPlay (48000.0, 512);
     customProcessor.getStateModel().selectBar (60);
     customProcessor.getStateModel().setSlotCustomEffectId (60, PluginStateModel::kBravoStairCustomEffectId);
-    // Project BRAVO PATTERN BAR 61 is currently configured for quarter-note
-    // length, while this approved CUSTOM choice is one full BAR. Compare the
-    // routed CUSTOM output against the same existing stair engine at the
-    // approved one-BAR settings, not the profile's different duration.
-    RuntimeSmokeTestAccess::setDirectStairReferenceSlot (bar61Reference, 60);
+    // The user approved a one-BAR CUSTOM duration. BAR 61 is the effect
+    // behavior reference; its project profile uses a different quarter-note
+    // duration. Compare against the existing stair engine at the approved
+    // one-BAR CUSTOM settings, not the profile's different duration.
+    RuntimeSmokeTestAccess::setDirectStairReferenceSlot (approvedStairReference, 60);
     TestPlayHead customHead, referenceHead;
     customProcessor.setPlayHead (&customHead);
-    bar61Reference.setPlayHead (&referenceHead);
+    approvedStairReference.setPlayHead (&referenceHead);
     juce::AudioBuffer<float> customBuffer (2, 512), referenceBuffer (2, 512);
     juce::MidiBuffer midi;
     float maxReferenceError = 0.0f;
@@ -2446,15 +2446,15 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                 referenceBuffer.setSample (channel, i, value);
             }
         customProcessor.processBlock (customBuffer, midi);
-        bar61Reference.processBlock (referenceBuffer, midi);
+        approvedStairReference.processBlock (referenceBuffer, midi);
         for (int channel = 0; channel < 2; ++channel)
             for (int i = 0; i < 512; ++i)
                 maxReferenceError = juce::jmax (maxReferenceError,
                     std::abs (customBuffer.getSample (channel, i) - referenceBuffer.getSample (channel, i)));
     }
-    std::cout << "METRIC custom-bravo-bar61-max-reference-error=" << maxReferenceError << '\n';
+    std::cout << "METRIC custom-bravo-approved-stair-max-reference-error=" << maxReferenceError << '\n';
     pass &= check (maxReferenceError < 1.0e-3f,
-                   "custom-bravo-render-matches-bar61-stair-engine-reference-at-approved-length");
+                   "custom-bravo-render-matches-approved-one-bar-stair-engine-reference");
     return pass;
 }
 

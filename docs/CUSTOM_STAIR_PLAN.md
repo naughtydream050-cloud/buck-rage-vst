@@ -20,7 +20,7 @@ Persist a backward-compatible per-BAR `customEffectId`; absent means legacy CUST
 - AC-10: State-driven BAR MAP preview identifies BRAVO and never labels it ZIGZAG.
 - AC-11: Existing XY priority is unchanged; where XY wins, the UI makes that priority clear.
 - AC-12: Bypass semantics and existing preset behavior are unchanged.
-- AC-13: At identical input/state, CUSTOM BRAVO output matches the existing BAR-61 stair reference; phases, rates and depth are measured.
+- AC-13: At identical input/state, CUSTOM BRAVO output matches the existing `stairAccelerate` engine configured with the approved CUSTOM recipe (including `1 BAR`); phases, rates and depth are measured. Per the user's option 1 clarification on 2026-12-05, BAR 61 is the stair-effect behavior reference, not a promise of sample-identical duration: BRAVO PATTERN BAR 61 itself uses `quarter` length.
 - AC-14: The adjacent empty BAR is dry; stereo, depth zero, seek/loop/stop and 1024-sample latency remain correct.
 - AC-15: No audio-thread allocation, lock, UI/state access, I/O or logging is added; existing performance gates pass.
 - AC-16: Same-source Windows CI and deterministic tests pass; Jev reviews every AC and Codex checks diff/provenance before any D manual-test copy. Candidate/final/Program Files stay untouched; FL Studio remains NOT TESTED until user testing.
@@ -28,3 +28,7 @@ Persist a backward-compatible per-BAR `customEffectId`; absent means legacy CUST
 The user's supplied seven completion categories are decomposed into AC-01..16 only to satisfy the shared critical gate manifest; behavior and release scope are unchanged.
 
 Verification is deterministic tests plus an output comparison render. Any AC change requires updating and rehashing this Plan before implementation.
+
+## User clarification — AC-13
+
+The user selected option 1: retain the approved one-BAR CUSTOM duration. BAR 61's quarter-note duration is not copied; comparison is against the same existing stair engine with the approved one-BAR settings. This is an acceptance-criterion clarification only; production DSP parameters and behavior are unchanged.
