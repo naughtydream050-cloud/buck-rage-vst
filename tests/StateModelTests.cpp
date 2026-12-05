@@ -175,14 +175,14 @@ int main()
     independentEffect.appendSlotXYMotion (10, .5f, .5f, 0.25);
     auto beforeRoundTrip = independentEffect.getSlot (3);
     auto beforeRoundTrip10 = independentEffect.getSlot (10);
-    auto state = independentEffect.toValueTree();
+    auto independentState = independentEffect.toValueTree();
     PluginStateModel reread;
-    check (reread.fromValueTree (state)
+    check (reread.fromValueTree (independentState)
            && reread.getSlot (3).customEffectId == PluginStateModel::kBravoStairCustomEffectId
            && reread.getSlot (3).customMotion
            && reread.getSlot (3).motion == beforeRoundTrip.motion
            && ! reread.getSlot (3).xyMotionExists,
-           "slot-3-legacy-effect-id-persists-motion-and-keeps-default-effect");
+           "slot-3-bravo-effect-id-persists-motion-and-keeps-default-effect-parameters");
     check (reread.getSlot (7).preset == PluginStateModel::ScratchPreset::off
            && reread.getSlot (7).customEffectId == -1,
            "slot-7-stays-off-with-default-effect");
