@@ -2370,14 +2370,14 @@ bool testCustomEffectMenuRoutingAndBarCapture()
     pass &= check (bravo.preset == PluginStateModel::ScratchPreset::custom
                    && bravo.customEffectId == PluginStateModel::kBravoStairCustomEffectId,
                    "custom-bravo-selects-per-bar-custom-variant");
-    pass &= check (bravo.length == PluginStateModel::NoteLength::oneBar
+    pass &= check (bravo.length == PluginStateModel::NoteLength::quarter
                    && bravo.speed == 1.0f && bravo.pitch == 0.0f
                    && std::abs (bravo.depth - 0.85f) < 1.0e-6f,
                    "custom-bravo-applies-approved-bar-speed-pitch-depth-values");
     pass &= check (bravo.motion == originalMotion && bravo.xyMotion == originalXyMotion,
                    "custom-bravo-preserves-user-motion-and-xy-data");
     pass &= check (packed.preset == TimelineScratchEngine::Preset::stairAccelerate
-                   && packed.length == TimelineScratchEngine::Length::oneBar
+                   && packed.length == TimelineScratchEngine::Length::quarter
                    && std::abs (packed.speed - 1.0f) < 1.0e-6f
                    && std::abs (packed.pitch) < 0.001f
                    && std::abs (packed.depth - 0.85f) < 0.001f,
@@ -2415,46 +2415,110 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    && state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
                    "selecting-other-preset-clears-custom-effect-id");
 
-    ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference;
+    ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference, dryReference;
     customProcessor.prepareToPlay (48000.0, 512);
     approvedStairReference.prepareToPlay (48000.0, 512);
+    dryReference.prepareToPlay (48000.0, 512);
     customProcessor.getStateModel().selectBar (60);
     customProcessor.getStateModel().setSlotCustomEffectId (60, PluginStateModel::kBravoStairCustomEffectId);
-    // The user approved a one-BAR CUSTOM duration. BAR 61 is the effect
-    // behavior reference; its project profile uses a different quarter-note
-    // duration. Compare against the existing stair engine at the approved
-    // one-BAR CUSTOM settings, not the profile's different duration.
-    RuntimeSmokeTestAccess::setDirectStairReferenceSlot (approvedStairReference, 60);
-    TestPlayHead customHead, referenceHead;
+    // Compare with the actual BRAVO PATTERN schedule, not a synthetic slot.
+    approvedStairReference.getStateModel().setProjectPresetId (3);
+    dryReference.getStateModel().setProjectPresetId (0);
+    const auto& actualSchedule = BravoProjectPresets::songSchedule (3);
+    const auto actualBar61 = actualSchedule[(size_t) 60];
+    pass &= check (actualBar61.preset == TimelineScratchEngine::Preset::stairAccelerate
+                   && actualBar61.length == TimelineScratchEngine::Length::quarter
+                   && std::abs (actualBar61.speed - 1.0f) < 1.0e-6f
+                   && std::abs (actualBar61.pitch) < 1.0e-6f
+                   && std::abs (actualBar61.depth - 0.85f) < 1.0e-6f,
+                   "bravo-pattern-actual-bar61-approved-quarter-note-settings");
+    TestPlayHead customHead, referenceHead, dryHead;
     customProcessor.setPlayHead (&customHead);
     approvedStairReference.setPlayHead (&referenceHead);
-    juce::AudioBuffer<float> customBuffer (2, 512), referenceBuffer (2, 512);
+    dryReference.setPlayHead (&dryHead);
+    constexpr int blockSize = 512;
+    constexpr int samplesPerQuarter = 24000; // 48 kHz at 120 BPM.
+    constexpr int bar61StartSample = samplesPerQuarter * 4; // Start at PPQ 236, one bar before PPQ 240.
+    constexpr int bar62StartSample = samplesPerQuarter * 8;
+    constexpr int renderEndSample = samplesPerQuarter * 12;
+    constexpr int renderFrames = ((renderEndSample + blockSize - 1) / blockSize) * blockSize;
+    constexpr int renderBlocks = renderFrames / blockSize;
+    juce::AudioBuffer<float> customBuffer (2, blockSize), referenceBuffer (2, blockSize), dryBuffer (2, blockSize);
+    juce::AudioBuffer<float> inputRender (2, renderFrames), customRender (2, renderFrames);
+    juce::AudioBuffer<float> referenceRender (2, renderFrames), dryRender (2, renderFrames);
     juce::MidiBuffer midi;
-    float maxReferenceError = 0.0f;
-    for (int block = 0; block < 192; ++block)
+    float maxReferenceError = 0.0f, maxWetVsDry = 0.0f;
+    float maxPreviousBarDelta = 0.0f, maxFollowingBarDelta = 0.0f;
+    bool finiteOutput = true;
+    for (int block = 0; block < renderBlocks; ++block)
     {
-        const auto firstSample = block * 512;
-        const auto ppq = 240.0 + (double) firstSample / 24000.0;
+        const auto firstSample = block * blockSize;
+        const auto ppq = 236.0 + (double) firstSample / (double) samplesPerQuarter;
         customHead.set (true, ppq, 120.0, 4, 4, firstSample);
         referenceHead.set (true, ppq, 120.0, 4, 4, firstSample);
-        for (int i = 0; i < 512; ++i)
+        dryHead.set (true, ppq, 120.0, 4, 4, firstSample);
+        for (int i = 0; i < blockSize; ++i)
             for (int channel = 0; channel < 2; ++channel)
             {
                 const auto sample = (float) (firstSample + i);
-                const auto value = .5f * std::sin (sample * .0071f + (float) channel * .3f);
+                const auto value = .32f * std::sin (sample * .0071f + (float) channel * .3f)
+                                 + .17f * std::sin (sample * .0197f + (float) channel * .71f)
+                                 + .08f * std::sin (sample * .0311f + (float) channel * .13f);
                 customBuffer.setSample (channel, i, value);
                 referenceBuffer.setSample (channel, i, value);
+                dryBuffer.setSample (channel, i, value);
+                inputRender.setSample (channel, firstSample + i, value);
             }
         customProcessor.processBlock (customBuffer, midi);
         approvedStairReference.processBlock (referenceBuffer, midi);
+        dryReference.processBlock (dryBuffer, midi);
         for (int channel = 0; channel < 2; ++channel)
-            for (int i = 0; i < 512; ++i)
-                maxReferenceError = juce::jmax (maxReferenceError,
-                    std::abs (customBuffer.getSample (channel, i) - referenceBuffer.getSample (channel, i)));
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const auto sampleIndex = firstSample + i;
+                const auto custom = customBuffer.getSample (channel, i);
+                const auto reference = referenceBuffer.getSample (channel, i);
+                const auto dry = dryBuffer.getSample (channel, i);
+                customRender.setSample (channel, sampleIndex, custom);
+                referenceRender.setSample (channel, sampleIndex, reference);
+                dryRender.setSample (channel, sampleIndex, dry);
+                finiteOutput &= std::isfinite (custom) && std::isfinite (reference) && std::isfinite (dry);
+                maxReferenceError = juce::jmax (maxReferenceError, std::abs (custom - reference));
+                const auto dryDelta = std::abs (custom - dry);
+                if (sampleIndex >= bar61StartSample && sampleIndex < bar62StartSample)
+                    maxWetVsDry = juce::jmax (maxWetVsDry, dryDelta);
+                else if (sampleIndex < bar61StartSample)
+                    maxPreviousBarDelta = juce::jmax (maxPreviousBarDelta, dryDelta);
+                else if (sampleIndex < renderEndSample)
+                    maxFollowingBarDelta = juce::jmax (maxFollowingBarDelta, dryDelta);
+            }
     }
-    std::cout << "METRIC custom-bravo-approved-stair-max-reference-error=" << maxReferenceError << '\n';
+    std::cout << "METRIC custom-bravo-bar61 sample_rate=48000 start_ppq=240 end_ppq=248"
+              << " max_reference_error=" << maxReferenceError
+              << " max_wet_vs_dry=" << maxWetVsDry << " previous_bar_delta=" << maxPreviousBarDelta
+              << " following_bar_delta=" << maxFollowingBarDelta << " finite=" << finiteOutput << '\n';
     pass &= check (maxReferenceError < 1.0e-3f,
-                   "custom-bravo-render-matches-approved-one-bar-stair-engine-reference");
+                   "custom-bravo-render-matches-actual-bar61-reference");
+    pass &= check (maxWetVsDry > 1.0e-3f && maxPreviousBarDelta < 1.0e-3f,
+                   "custom-bravo-bar61-is-non-dry-and-does-not-affect-previous-bar");
+    pass &= check (maxFollowingBarDelta < 1.0e-3f && finiteOutput,
+                   "custom-bravo-following-empty-bar-is-dry-and-finite");
+    juce::WavAudioFormat wav;
+    const auto saveBar61Wav = [&] (const char* name, const juce::AudioBuffer<float>& audio)
+    {
+        auto stream = juce::File::getCurrentWorkingDirectory().getChildFile (name).createOutputStream();
+        std::unique_ptr<juce::AudioFormatWriter> writer;
+        if (stream != nullptr) writer.reset (wav.createWriterFor (stream.release(), 48000.0, 2, 24, {}, 0));
+        return writer != nullptr && writer->writeFromAudioSampleBuffer (audio, 0, renderFrames);
+    };
+    pass &= check (saveBar61Wav ("phase1-render-bar61-input.wav", inputRender)
+                   && saveBar61Wav ("phase1-render-bar61-bravo-pattern.wav", referenceRender)
+                   && saveBar61Wav ("phase1-render-bar61-custom.wav", customRender)
+                   && saveBar61Wav ("phase1-render-bar61-dry.wav", dryRender),
+                   "custom-bravo-bar61-comparison-wavs-written");
+    customProcessor.setPlayHead (nullptr);
+    approvedStairReference.setPlayHead (nullptr);
+    dryReference.setPlayHead (nullptr);
     return pass;
 }
 

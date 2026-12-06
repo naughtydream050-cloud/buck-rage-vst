@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "approved_by": "Sol",
+  "actual_reviewer": "Codex; canonical Sol/Codex critical design-review role",
+  "approval_kind": "bounded implementation authorization only; not test PASS or release approval",
+  "review_basis": "User approved quarter-note CUSTOM matching actual BAR61. Existing production diff changes only selection length; existing tests need primed history and non-Dry evidence. This packet permits only that test repair, with no algorithm or threshold changes.",
+  "task_id": "toyotomi-custom-stair-bar61-tests-20261206",
+  "task_class": "CRITICAL",
+  "risk_class": "realtime-dsp",
+  "repo_path": "D:/Development/RAZOR_FACE_COMPANY/01_PLUGINS/worktrees/toyotomi-xy-preset-priority",
+  "base_commit": "2bf16679182b84d755182fcbc6ceacfca80b7866",
+  "plan_path": "docs/CUSTOM_STAIR_PLAN.md",
+  "criteria_path": "docs/CUSTOM_STAIR_AC.json",
+  "task_spec_path": "docs/CUSTOM_STAIR_BAR61_TEST_TASK.md",
+  "plan_sha256": "d0d7062570bc7e50b0ba4849d4b79bca63ad8245a4ae39bc08d1871e2b45e90f",
+  "criteria_sha256": "5c98edc9e401c98aa5446f6302279a4171a495ec38de6bff99d8131e8d51e804",
+  "task_spec_sha256": "4467405d028736c9db2ad584e61c2627e50941f76f2a6a91b8f054b34e49be26",
+  "allowed_paths": ["tests/RuntimeSmokeTests.cpp"],
+  "verification_command": ["git", "diff", "--check", "--", "tests/RuntimeSmokeTests.cpp"]
+}

@@ -183,7 +183,7 @@ bool PluginStateModel::setSlotCustomEffectId (int bar, int customEffectId)
     slot.customEffectId = customEffectId;
     if (customEffectId == kBravoStairCustomEffectId)
     {
-        slot.length = NoteLength::oneBar;
+        slot.length = NoteLength::quarter;
         slot.speed = 1.0f;
         slot.pitch = 0.0f;
         slot.depth = 0.85f;

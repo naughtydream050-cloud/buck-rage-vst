@@ -214,7 +214,7 @@ int main()
     check (customIds.setSlotCustomEffectId (7, PluginStateModel::kBravoStairCustomEffectId)
            && customIds.getSlot (7).preset == PluginStateModel::ScratchPreset::custom
            && customIds.getSlot (7).customEffectId == PluginStateModel::kBravoStairCustomEffectId
-           && customIds.getSlot (7).length == PluginStateModel::NoteLength::oneBar
+           && customIds.getSlot (7).length == PluginStateModel::NoteLength::quarter
            && customIds.getSlot (7).speed == 1.0f && customIds.getSlot (7).pitch == 0.0f
            && std::abs (customIds.getSlot (7).depth - 0.85f) < 1e-6f,
            "bravo-effect-selection-applies-approved-values");
