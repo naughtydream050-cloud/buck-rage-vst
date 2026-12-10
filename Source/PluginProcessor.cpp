@@ -4,6 +4,7 @@
 namespace
 {
 constexpr uint64_t kQuant = 65535;
+constexpr uint64_t kProjectPresetOverridePresent = uint64_t { 1 } << 63;
 uint64_t quantise (float value, float low, float high) noexcept
 {
     return (uint64_t) juce::roundToInt (juce::jlimit (0.0f, 1.0f, (value - low) / (high - low)) * (float) kQuant);
@@ -18,6 +19,7 @@ ToyotomiHideyoshiAudioProcessor::ToyotomiHideyoshiAudioProcessor()
 {
     xyEngine.useContinuousLivePath (true);
     for (auto& slot : dspSlots) slot.store (packDspSlot (PluginStateModel::TimelineSlot {}), std::memory_order_relaxed);
+    for (auto& slot : projectPresetOverrideSlots) slot.store (0, std::memory_order_relaxed);
     bravo1Slots = BravoProjectPresets::make (1);
     bravo2Slots = BravoProjectPresets::make (2);
     bravoPatternSlots = BravoProjectPresets::make (3);
@@ -30,7 +32,19 @@ ToyotomiHideyoshiAudioProcessor::ToyotomiHideyoshiAudioProcessor()
     stateModel.setDspTimingChangedCallback ([this] (const PluginStateModel::UiState& ui)
     {
         xyBypass.store (ui.bypass, std::memory_order_relaxed);
+        // Publish the active profile and its 64 BAR overrides as one bounded
+        // lock-free snapshot. The audio thread accepts only an even, stable
+        // sequence and otherwise keeps its previous snapshot.
+        projectPresetOverrideSequence.fetch_add (1, std::memory_order_acq_rel);
+        for (int bar = 0; bar < PluginStateModel::kNumBars; ++bar)
+        {
+            const auto& entry = stateModel.getProjectPresetBarOverride (ui.projectPresetId, bar);
+            const auto packed = entry.present
+                ? (packDspSlot (entry.slot) | kProjectPresetOverridePresent) : uint64_t { 0 };
+            projectPresetOverrideSlots[(size_t) bar].store (packed, std::memory_order_relaxed);
+        }
         projectPresetIdForDsp.store (ui.projectPresetId, std::memory_order_relaxed);
+        projectPresetOverrideSequence.fetch_add (1, std::memory_order_release);
         hostSyncEnabled.store (ui.hostSync, std::memory_order_relaxed);
         internalBpmForDsp.store (ui.internalBpm, std::memory_order_relaxed);
         internalTimeSigNumeratorForDsp.store (ui.internalTimeSigNumerator, std::memory_order_relaxed);
@@ -101,15 +115,20 @@ bool ToyotomiHideyoshiAudioProcessor::isBusesLayoutSupported(const BusesLayout& 
 void ToyotomiHideyoshiAudioProcessor::publishPeak(std::atomic<float>&d,float v)noexcept{auto c=d.load();while(v>c&&!d.compare_exchange_weak(c,v)){}}
 uint64_t ToyotomiHideyoshiAudioProcessor::packDspSlot (const PluginStateModel::TimelineSlot& slot) noexcept
 {
-    const auto preset = slot.preset == PluginStateModel::ScratchPreset::custom
-                     && slot.customEffectId == PluginStateModel::kBravoStairCustomEffectId
-                      ? TimelineScratchEngine::Preset::stairAccelerate
-                      : static_cast<TimelineScratchEngine::Preset> (static_cast<uint8_t> (slot.preset));
+    const auto fixedBravoStair = slot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::fixedBravoStair;
+    const auto customBravoStair = slot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::customBravoStair
+        || (slot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::preset
+            && slot.preset == PluginStateModel::ScratchPreset::custom
+            && slot.customEffectId == PluginStateModel::kBravoStairCustomEffectId);
+    const auto preset = fixedBravoStair || customBravoStair
+        ? TimelineScratchEngine::Preset::stairAccelerate
+        : static_cast<TimelineScratchEngine::Preset> (static_cast<uint8_t> (slot.preset));
     return (uint64_t) static_cast<uint8_t> (preset)
          | ((uint64_t) static_cast<uint8_t> (slot.length) << 4)
          | (quantise (slot.speed, PluginStateModel::kMinSpeed, PluginStateModel::kMaxSpeed) << 7)
          | (quantise (slot.pitch, PluginStateModel::kMinPitch, PluginStateModel::kMaxPitch) << 23)
-         | (quantise (slot.depth, 0.0f, 1.0f) << 39);
+         | (quantise (slot.depth, 0.0f, 1.0f) << 39)
+         | ((uint64_t) customBravoStair << 55);
 }
 TimelineScratchEngine::Slot ToyotomiHideyoshiAudioProcessor::unpackDspSlot (uint64_t packed) noexcept
 {
@@ -119,6 +138,7 @@ TimelineScratchEngine::Slot ToyotomiHideyoshiAudioProcessor::unpackDspSlot (uint
     slot.speed = dequantise ((packed >> 7) & kQuant, PluginStateModel::kMinSpeed, PluginStateModel::kMaxSpeed);
     slot.pitch = dequantise ((packed >> 23) & kQuant, PluginStateModel::kMinPitch, PluginStateModel::kMaxPitch);
     slot.depth = dequantise ((packed >> 39) & kQuant, 0.0f, 1.0f);
+    slot.customStairControls = ((packed >> 55) & 1u) != 0;
     return slot;
 }
 void ToyotomiHideyoshiAudioProcessor::publishDspSlot (int bar, const PluginStateModel::TimelineSlot& slot) noexcept
@@ -396,11 +416,77 @@ void ToyotomiHideyoshiAudioProcessor::processBlock (juce::AudioBuffer<float>& bu
     std::array<TimelineScratchEngine::Slot, PluginStateModel::kNumBars> snapshot;
     for (int bar = 0; bar < PluginStateModel::kNumBars; ++bar)
         snapshot[(size_t) bar] = unpackDspSlot (dspSlots[(size_t) bar].load (std::memory_order_acquire));
-    const auto projectPresetId = projectPresetIdForDsp.load (std::memory_order_relaxed);
+    for (int attempt = 0; attempt < 2; ++attempt)
+    {
+        const auto before = projectPresetOverrideSequence.load (std::memory_order_acquire);
+        if ((before & 1u) != 0 || before == projectPresetOverrideCacheSequence) break;
+        std::array<uint64_t, PluginStateModel::kNumBars> candidate {};
+        for (int bar = 0; bar < PluginStateModel::kNumBars; ++bar)
+            candidate[(size_t) bar] = projectPresetOverrideSlots[(size_t) bar].load (std::memory_order_relaxed);
+        const auto profile = projectPresetIdForDsp.load (std::memory_order_relaxed);
+        const auto after = projectPresetOverrideSequence.load (std::memory_order_acquire);
+        if (before == after && (after & 1u) == 0)
+        {
+            projectPresetOverrideCache = candidate;
+            projectPresetOverrideCacheProfile = profile;
+            projectPresetOverrideCacheSequence = after;
+            break;
+        }
+    }
+    const auto projectPresetId = projectPresetOverrideCacheProfile;
     const auto& audibleSlots = projectPresetId == 1 ? bravo1Slots
                              : projectPresetId == 2 ? bravo2Slots
                              : projectPresetId == 3 ? bravoPatternSlots
                                                     : snapshot;
+    auto effectiveSlots = audibleSlots;
+    if (projectPresetId >= 1 && projectPresetId <= 3)
+        for (int bar = 0; bar < PluginStateModel::kNumBars; ++bar)
+        {
+            const auto packed = projectPresetOverrideCache[(size_t) bar];
+            if ((packed & kProjectPresetOverridePresent) != 0)
+                effectiveSlots[(size_t) bar] = unpackDspSlot (packed & ~kProjectPresetOverridePresent);
+        }
+    auto absoluteSchedule = BravoProjectPresets::absoluteSchedule (projectPresetId);
+    if (absoluteSchedule.enabled())
+    {
+        absoluteSchedule.visibleSlots = effectiveSlots.data();
+        absoluteSchedule.visibleSlotCount = PluginStateModel::kNumBars;
+    }
+    const auto absoluteStartBar = transport.playing && transport.startBar >= 0
+        ? (int64_t) std::floor (TimelineScratchEngine::absoluteBarAtSample (transport, 0)) : -1;
+    const auto packEngineSlot = [] (const TimelineScratchEngine::Slot& source) noexcept
+    {
+        return (uint64_t) static_cast<uint8_t> (source.preset)
+             | ((uint64_t) static_cast<uint8_t> (source.length) << 4)
+             | (quantise (source.speed, PluginStateModel::kMinSpeed, PluginStateModel::kMaxSpeed) << 7)
+             | (quantise (source.pitch, PluginStateModel::kMinPitch, PluginStateModel::kMaxPitch) << 23)
+             | (quantise (source.depth, 0.0f, 1.0f) << 39)
+             | ((uint64_t) source.customStairControls << 55);
+    };
+    if (absoluteStartBar >= 0)
+    {
+        if (latchedOverlayAbsoluteBar != absoluteStartBar || transport.discontinuity)
+        {
+            latchedOverlayAbsoluteBar = absoluteStartBar;
+            latchedOverlaySlot = absoluteSchedule.enabled()
+                ? absoluteSchedule.slotAt (absoluteStartBar) : snapshot[(size_t) transport.startBar];
+            latchedOverlayPackedForUi.store (packEngineSlot (latchedOverlaySlot), std::memory_order_relaxed);
+            latchedOverlayVisibleBarForUi.store (absoluteStartBar < PluginStateModel::kNumBars
+                ? (int) absoluteStartBar : -1, std::memory_order_relaxed);
+        }
+        if (absoluteStartBar < PluginStateModel::kNumBars)
+            effectiveSlots[(size_t) absoluteStartBar] = latchedOverlaySlot;
+    }
+    else
+    {
+        latchedOverlayAbsoluteBar = -1;
+        latchedOverlayVisibleBarForUi.store (-1, std::memory_order_relaxed);
+    }
+    if (absoluteSchedule.enabled())
+    {
+        absoluteSchedule.visibleSlots = effectiveSlots.data();
+        absoluteSchedule.visibleSlotCount = PluginStateModel::kNumBars;
+    }
     if (hostDiagnostic.isEnabled())
     {
         RealHostDiagnostic::Block block;
@@ -465,8 +551,7 @@ void ToyotomiHideyoshiAudioProcessor::processBlock (juce::AudioBuffer<float>& bu
         xyEngine.processLive (xyDryBuffer, xyRenderedBuffer, xyReadyMask, xyTransport, buffer.getNumSamples());
     }
 
-    scratchEngine.process (buffer, transport, audibleSlots,
-                           BravoProjectPresets::absoluteSchedule (projectPresetId));
+    scratchEngine.process (buffer, transport, effectiveSlots, absoluteSchedule);
     const auto channels = juce::jmin (2, buffer.getNumChannels());
     const auto hasXyBlock = canRunXY && xyReadyMask.getNumSamples() >= buffer.getNumSamples()
                          && xyRenderedBuffer.getNumSamples() >= buffer.getNumSamples();
@@ -486,8 +571,12 @@ void ToyotomiHideyoshiAudioProcessor::processBlock (juce::AudioBuffer<float>& bu
         if (bar < 0) bar += PluginStateModel::kNumBars;
         const auto hasCurrentBar = bar >= 0 && bar < PluginStateModel::kNumBars
             && transport.playing;
-        const auto slot = hasCurrentBar ? audibleSlots[static_cast<size_t> (bar)]
-                                         : TimelineScratchEngine::Slot {};
+        const auto absoluteBar = hasCurrentBar
+            ? (int64_t) std::floor (TimelineScratchEngine::absoluteBarAtSample (transport, i)) : -1;
+        const auto slot = ! hasCurrentBar ? TimelineScratchEngine::Slot {}
+            : (absoluteBar == latchedOverlayAbsoluteBar ? latchedOverlaySlot
+                : (absoluteSchedule.enabled() ? absoluteSchedule.slotAt (absoluteBar)
+                                               : effectiveSlots[(size_t) bar]));
         const auto currentDepth = hasCurrentBar ? juce::jlimit (0.0f, 1.0f, slot.depth) : 0.0f;
         const auto currentPresetActive = hasCurrentBar
             && slot.preset != TimelineScratchEngine::Preset::off;

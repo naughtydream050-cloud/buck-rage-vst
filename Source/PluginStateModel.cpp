@@ -3,9 +3,16 @@
 
 namespace
 {
-constexpr int kStateVersion = 4;
+constexpr int kOverrideStateVersion = 5;
+constexpr int kStateVersion = kOverrideStateVersion;
 const juce::Identifier rootId { "ToyotomiHideyoshiState" }, globalId { "Global" }, barsId { "Bars" },
                        barId { "Bar" }, slotId { "Slot" }, countId { "Count" }, pointId { "Point" }, xyPointId { "XYPoint" };
+const juce::Identifier overridesId { "ProjectPresetOverrides" }, overrideId { "Override" };
+
+bool validOverrideAddress (int profileId, int bar) noexcept
+{
+    return profileId >= 1 && profileId <= 3 && PluginStateModel::hasSelectedBar (bar);
+}
 
 void writeSlot (juce::ValueTree& node, const PluginStateModel::TimelineSlot& slot)
 {
@@ -81,7 +88,16 @@ std::vector<PluginStateModel::MotionPoint> PluginStateModel::presetMotion (Scrat
     if (preset == ScratchPreset::backspin) return {{ 1,.3f },{ .72f,.45f },{ .42f,.65f },{ .12f,.8f }};
     return {{ 0,.65f },{ .35f,.45f },{ .7f,.3f },{ 1,.5f }};
 }
-void PluginStateModel::reset() { slots = {}; ui = UiState {}; notifyAllDspSlotsChanged(); notifyAllDspXYMotionsChanged(); notifyDspTimingChanged(); }
+void PluginStateModel::reset()
+{
+    slots = {};
+    projectPresetOverrides = {};
+    ui = UiState {};
+    ++projectPresetEditGeneration;
+    notifyAllDspSlotsChanged();
+    notifyAllDspXYMotionsChanged();
+    notifyDspTimingChanged();
+}
 const PluginStateModel::TimelineSlot& PluginStateModel::getSlot (int bar) const noexcept { return slots[static_cast<size_t> (barIndex (bar))]; }
 PluginStateModel::TimelineSlot& PluginStateModel::mutableSlot (int bar) noexcept { return slots[static_cast<size_t> (barIndex (bar))]; }
 void PluginStateModel::setDspSlotChangedCallback (std::function<void (int, const TimelineSlot&)> callback)
@@ -132,7 +148,12 @@ void PluginStateModel::selectTab (int tab)
 {
     ui.selectedTab = juce::jlimit (0, 3, tab);
 }
-void PluginStateModel::selectBar (int bar) { ui.selectedBar = bar == kNoSelectedBar ? kNoSelectedBar : barIndex (bar); }
+void PluginStateModel::selectBar (int bar)
+{
+    const auto selected = bar == kNoSelectedBar ? kNoSelectedBar : barIndex (bar);
+    if (ui.selectedBar != selected) ++projectPresetEditGeneration;
+    ui.selectedBar = selected;
+}
 void PluginStateModel::setBypass (bool enabled) { ui.bypass = enabled; notifyDspTimingChanged(); }
 void PluginStateModel::setHostSync (bool enabled) { ui.hostSync = enabled; notifyDspTimingChanged(); }
 void PluginStateModel::setInternalBpm (double value)
@@ -151,7 +172,9 @@ void PluginStateModel::setInternalTimeSignature (int numerator, int denominator)
 }
 void PluginStateModel::setProjectPresetId (int id)
 {
-    ui.projectPresetId = juce::jlimit (0, 3, id);
+    const auto profileId = juce::jlimit (0, 3, id);
+    if (ui.projectPresetId != profileId) ++projectPresetEditGeneration;
+    ui.projectPresetId = profileId;
     notifyDspTimingChanged();
 }
 juce::String PluginStateModel::projectPresetText (int presetId) noexcept
@@ -164,6 +187,63 @@ juce::String PluginStateModel::projectPresetText (int presetId) noexcept
         case 3:  return "BRAVO PATTERN";
         default: return "Init";
     }
+}
+bool PluginStateModel::hasProjectPresetBarOverride (int profileId, int bar) const noexcept
+{
+    return getProjectPresetBarOverride (profileId, bar).present;
+}
+const PluginStateModel::ProjectPresetBarOverride& PluginStateModel::getProjectPresetBarOverride (int profileId, int bar) const noexcept
+{
+    static const ProjectPresetBarOverride absent {};
+    return validOverrideAddress (profileId, bar) ? projectPresetOverrides[(size_t) (profileId - 1)][(size_t) bar] : absent;
+}
+bool PluginStateModel::setProjectPresetBarOverride (int profileId, int bar, const TimelineSlot& source)
+{
+    if (! validOverrideAddress (profileId, bar)
+        || source.preset < ScratchPreset::off || source.preset > ScratchPreset::custom
+        || source.length < NoteLength::sixteenth || source.length > NoteLength::oneBar)
+        return false;
+
+    const auto isCustomStair = source.preset == ScratchPreset::custom
+                               && source.customEffectId == kBravoStairCustomEffectId;
+    switch (source.projectPresetRoute)
+    {
+        case ProjectPresetRoute::preset:
+            if (source.customEffectId != kLegacyCustomEffectId) return false;
+            break;
+        case ProjectPresetRoute::fixedBravoStair:
+            if (source.preset == ScratchPreset::off || source.customEffectId != kLegacyCustomEffectId) return false;
+            break;
+        case ProjectPresetRoute::customBravoStair:
+            if (! isCustomStair) return false;
+            break;
+        default:
+            return false;
+    }
+
+    TimelineSlot slot;
+    slot.preset = source.preset;
+    slot.length = source.length;
+    slot.speed = finiteClamp (source.speed, kMinSpeed, kMaxSpeed, 1.0f);
+    slot.pitch = finiteClamp (source.pitch, kMinPitch, kMaxPitch, 0.0f);
+    slot.depth = finiteClamp (source.depth, 0.0f, 1.0f, 0.5f);
+    slot.customMotion = source.preset == ScratchPreset::custom && source.customMotion;
+    slot.motion = sanitiseMotion (source.motion);
+    slot.customEffectId = source.customEffectId;
+    slot.projectPresetRoute = source.projectPresetRoute;
+    // XY belongs to the manual BAR map, not to individual project profiles.
+    projectPresetOverrides[(size_t) (profileId - 1)][(size_t) bar] = { true, std::move (slot) };
+    ++projectPresetEditGeneration;
+    notifyDspTimingChanged();
+    return true;
+}
+bool PluginStateModel::clearProjectPresetBarOverride (int profileId, int bar)
+{
+    if (! hasProjectPresetBarOverride (profileId, bar)) return false;
+    projectPresetOverrides[(size_t) (profileId - 1)][(size_t) bar] = {};
+    ++projectPresetEditGeneration;
+    notifyDspTimingChanged();
+    return true;
 }
 void PluginStateModel::setSlotPreset (int bar, ScratchPreset preset)
 {
@@ -198,6 +278,7 @@ void PluginStateModel::setSlotDepth (int bar, float value) { mutableSlot (bar).d
 void PluginStateModel::setSlotMotion (int bar, const std::vector<MotionPoint>& motion) { auto& slot = mutableSlot (bar); slot.motion = sanitiseMotion (motion); slot.customMotion = true; slot.preset = ScratchPreset::custom; notifyDspSlotChanged (bar); }
 void PluginStateModel::clearSlotMotion (int bar) { auto& slot = mutableSlot (bar); slot.motion.clear(); slot.customMotion = false; if (slot.preset == ScratchPreset::custom) slot.preset = ScratchPreset::off; notifyDspSlotChanged (bar); }
 void PluginStateModel::resetSlot (int bar) { mutableSlot (bar) = TimelineSlot {}; notifyDspSlotChanged (bar); notifyDspXYMotionChanged (bar); }
+
 void PluginStateModel::setSelectedPreset (ScratchPreset preset) { if (hasSelectedBar (ui.selectedBar)) setSlotPreset (ui.selectedBar, preset); }
 void PluginStateModel::setSelectedLength (NoteLength value) { if (hasSelectedBar (ui.selectedBar)) setSlotLength (ui.selectedBar, value); }
 void PluginStateModel::setSelectedSpeed (float value) { if (hasSelectedBar (ui.selectedBar)) setSlotSpeed (ui.selectedBar, value); }
@@ -260,6 +341,21 @@ juce::ValueTree PluginStateModel::toValueTree() const
         timeline.addChild (node, -1, nullptr);
     }
     root.addChild (timeline, -1, nullptr);
+    juce::ValueTree overrides (overridesId);
+    for (int profileId = 1; profileId <= 3; ++profileId)
+        for (int bar = 0; bar < kNumBars; ++bar)
+        {
+            const auto& entry = getProjectPresetBarOverride (profileId, bar);
+            if (! entry.present) continue;
+            juce::ValueTree node (overrideId);
+            node.setProperty ("profileId", profileId, nullptr);
+            node.setProperty ("index", bar, nullptr);
+            node.setProperty ("present", true, nullptr);
+            node.setProperty ("route", static_cast<int> (entry.slot.projectPresetRoute), nullptr);
+            writeSlot (node, entry.slot);
+            overrides.addChild (node, -1, nullptr);
+        }
+    root.addChild (overrides, -1, nullptr);
     return root;
 }
 
@@ -297,7 +393,43 @@ bool PluginStateModel::fromValueTree (const juce::ValueTree& root)
         const auto legacyCount = version == 1 ? node.getChildWithName (countId) : juce::ValueTree {};
         const auto source = version == 1 ? legacyCount : node;
         if (! source.isValid()) continue;
-        auto& slot = parsed.mutableSlot (bar);
+        readSlot (source, parsed.mutableSlot (bar));
+    }
+    if (version >= kOverrideStateVersion)
+    {
+        const auto overrides = root.getChildWithName (overridesId);
+        for (const auto node : overrides)
+        {
+            if (! node.hasType (overrideId) || ! static_cast<bool> (node.getProperty ("present", false))) continue;
+            const auto profileId = static_cast<int> (node.getProperty ("profileId", 0));
+            const auto bar = static_cast<int> (node.getProperty ("index", -1));
+            if (! validOverrideAddress (profileId, bar) || parsed.hasProjectPresetBarOverride (profileId, bar)) continue;
+            const auto preset = static_cast<int> (node.getProperty ("preset", -1));
+            const auto length = static_cast<int> (node.getProperty ("length", -1));
+            const auto route = static_cast<int> (node.getProperty ("route", -1));
+            if (preset < 0 || preset > static_cast<int> (ScratchPreset::custom)
+                || length < 0 || length > static_cast<int> (NoteLength::oneBar)
+                || route < 0 || route > static_cast<int> (ProjectPresetRoute::customBravoStair)) continue;
+            TimelineSlot slot;
+            readSlot (node, slot);
+            slot.preset = static_cast<ScratchPreset> (preset);
+            slot.customEffectId = static_cast<int> (node.getProperty ("customEffectId", kLegacyCustomEffectId));
+            slot.projectPresetRoute = static_cast<ProjectPresetRoute> (route);
+            parsed.setProjectPresetBarOverride (profileId, bar, slot);
+        }
+    }
+    slots = std::move (parsed.slots);
+    projectPresetOverrides = std::move (parsed.projectPresetOverrides);
+    ui = parsed.ui;
+    ++projectPresetEditGeneration;
+    notifyAllDspSlotsChanged();
+    notifyAllDspXYMotionsChanged();
+    notifyDspTimingChanged();
+    return true;
+}
+
+void PluginStateModel::readSlot (const juce::ValueTree& source, TimelineSlot& slot)
+{
         slot.preset = static_cast<ScratchPreset> (juce::jlimit (0, 9, static_cast<int> (source.getProperty ("preset", 0))));
         slot.length = static_cast<NoteLength> (juce::jlimit (0, 4, static_cast<int> (source.getProperty ("length", 0))));
         slot.speed = finiteClamp (static_cast<float> (source.getProperty ("speed", 1.0)), kMinSpeed, kMaxSpeed, 1.0f);
@@ -326,11 +458,4 @@ bool PluginStateModel::fromValueTree (const juce::ValueTree& root)
         slot.customEffectId = slot.preset == ScratchPreset::custom && savedCustomEffectId == kBravoStairCustomEffectId
                                   ? kBravoStairCustomEffectId : kLegacyCustomEffectId;
         if (slot.customMotion) slot.preset = ScratchPreset::custom;
-    }
-    slots = std::move (parsed.slots);
-    ui = parsed.ui;
-    notifyAllDspSlotsChanged();
-    notifyAllDspXYMotionsChanged();
-    notifyDspTimingChanged();
-    return true;
 }

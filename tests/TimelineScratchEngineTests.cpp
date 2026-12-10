@@ -460,20 +460,31 @@ int main()
         TimelineScratchEngine absoluteScheduleEngine;
         absoluteScheduleEngine.prepare (48000.0, 64, 2);
         juce::AudioBuffer<float> absoluteScheduleAudio (2, 64);
+        auto visibleBravo1 = BravoProjectPresets::make (1);
+        visibleBravo1[5] = { TimelineScratchEngine::Preset::forwardCut,
+                             TimelineScratchEngine::Length::oneBar, 1.0f, 0.0f, 0.75f, false };
+        auto overlaySchedule = bravo1Song;
+        overlaySchedule.visibleSlots = visibleBravo1.data();
+        overlaySchedule.visibleSlotCount = (int) visibleBravo1.size();
         fillTone (absoluteScheduleAudio, 0);
         auto bar70 = transport (5, 0.0); // 70th BAR modulo 64 is manual BAR 6.
         bar70.absoluteStartBar = 69;
-        absoluteScheduleEngine.process (absoluteScheduleAudio, bar70, init, bravo1Song);
+        absoluteScheduleEngine.process (absoluteScheduleAudio, bar70, init, overlaySchedule);
         const auto at70 = absoluteScheduleEngine.getDiagnostics().preset;
         fillTone (absoluteScheduleAudio, 64);
         auto bar6 = transport (5, 0.0);
         bar6.absoluteStartBar = 5;
         bar6.discontinuity = true;
-        absoluteScheduleEngine.process (absoluteScheduleAudio, bar6, init, bravo1Song);
+        absoluteScheduleEngine.process (absoluteScheduleAudio, bar6, init, overlaySchedule);
         const auto at6 = absoluteScheduleEngine.getDiagnostics().preset;
-        check (at70 == TimelineScratchEngine::Preset::tapeBrake
-                   && at6 == TimelineScratchEngine::Preset::off,
-               "bravo-bar70-is-absolute-and-does-not-alias-to-bar6");
+        fillTone (absoluteScheduleAudio, 128);
+        bar70.discontinuity = true;
+        absoluteScheduleEngine.process (absoluteScheduleAudio, bar70, init, overlaySchedule);
+        const auto at70AfterVisibleOverride = absoluteScheduleEngine.getDiagnostics().preset;
+        check (at6 == TimelineScratchEngine::Preset::forwardCut
+                   && at70 == TimelineScratchEngine::Preset::tapeBrake
+                   && at70AfterVisibleOverride == TimelineScratchEngine::Preset::tapeBrake,
+               "visible-bar-override-affects-bar6-without-changing-absolute-bar70");
         absoluteScheduleEngine.release();
     }
     {

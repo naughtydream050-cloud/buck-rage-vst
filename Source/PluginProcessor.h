@@ -51,6 +51,15 @@ public:
     int getEffectiveTimeSignatureDenominator() const noexcept;
     void setHostSyncEnabled (bool enabled) noexcept;
     int getCurrentTimelineSlot() const noexcept { return currentTimelineSlot.load (std::memory_order_relaxed); }
+    bool isProjectPresetBarEditPending (int profileId, int bar,
+                                        const PluginStateModel::TimelineSlot& desired) const noexcept
+    {
+        if (profileId < 1 || profileId > 3
+            || currentTimelineSlot.load (std::memory_order_relaxed) != bar
+            || latchedOverlayVisibleBarForUi.load (std::memory_order_relaxed) != bar)
+            return false;
+        return latchedOverlayPackedForUi.load (std::memory_order_relaxed) != packDspSlot (desired);
+    }
     TimelineScratchEngine::Diagnostics getScratchDiagnostics() const noexcept { return scratchEngine.getDiagnostics(); }
     PluginStateModel& getStateModel() noexcept { return stateModel; }
     const PluginStateModel& getStateModel() const noexcept { return stateModel; }
@@ -76,9 +85,19 @@ private:
     std::atomic<bool> hostSyncEnabled { true };
     std::atomic<bool> xyBypass { false };
     std::atomic<int> projectPresetIdForDsp { 0 };
+    std::atomic<uint32_t> projectPresetOverrideSequence { 0 };
+    std::array<std::atomic<uint64_t>, PluginStateModel::kNumBars> projectPresetOverrideSlots;
+    // Audio-thread cache of the last coherent state-model publication.
+    std::array<uint64_t, PluginStateModel::kNumBars> projectPresetOverrideCache {};
+    uint32_t projectPresetOverrideCacheSequence = 0;
+    int projectPresetOverrideCacheProfile = 0;
+    int64_t latchedOverlayAbsoluteBar = -1;
+    TimelineScratchEngine::Slot latchedOverlaySlot {};
     std::atomic<double> internalBpmForDsp { 120.0 };
     std::atomic<int> internalTimeSigNumeratorForDsp { 4 }, internalTimeSigDenominatorForDsp { 4 };
     std::atomic<int> currentTimelineSlot { -1 };
+    std::atomic<int> latchedOverlayVisibleBarForUi { -1 };
+    std::atomic<uint64_t> latchedOverlayPackedForUi { 0 };
     std::array<std::atomic<uint64_t>, PluginStateModel::kNumBars> dspSlots;
     std::array<TimelineScratchEngine::Slot, PluginStateModel::kNumBars> bravo1Slots, bravo2Slots, bravoPatternSlots;
     TimelineScratchEngine scratchEngine;

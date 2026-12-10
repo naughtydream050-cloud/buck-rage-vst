@@ -18,6 +18,7 @@ public:
     bool hasValidBarMapAssets() const;
     bool validateInteractiveBounds() const;
     bool debugClickAt (juce::Point<int> point);
+    bool debugPopupAt (juce::Point<int> point);
     bool debugMouseDownAt (juce::Point<int> point);
     bool debugMouseUpAt (juce::Point<int> point);
     bool debugXYAt (juce::Point<int> point, double elapsedSeconds = -1.0);
@@ -53,11 +54,13 @@ private:
     void beginBpmTextEdit();
     void commitBpmTextEdit();
     void showProjectPresetMenu();
+    void showBarContextMenu (int targetBar);
+    bool applyProjectPresetInherit (int targetBar, int targetProfile, uint64_t editGeneration);
     void showCustomEffectMenu();
-    void applyCustomEffectMenuResult (int targetBar, int menuResult);
+    void applyCustomEffectMenuResult (int targetBar, int targetProfile, uint64_t editGeneration, int menuResult);
     void stepProjectPreset (int direction);
     void timerCallback() override;
-    void addImageHit (juce::Rectangle<int>, std::function<void()>);
+    void addImageHit (juce::Rectangle<int>, std::function<void()>, std::function<void()> popup = {});
     void addControlButtonImageHit (juce::Rectangle<int>, int, std::function<void()>);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ToyotomiHideyoshiAudioProcessorEditorV2)
 };

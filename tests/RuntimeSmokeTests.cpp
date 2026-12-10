@@ -19,6 +19,11 @@
 class RuntimeSmokeTestAccess
 {
 public:
+    static PluginStateModel& getStateModel (ToyotomiHideyoshiAudioProcessor& processor) noexcept
+    {
+        return processor.stateModel;
+    }
+
     static TimelineScratchEngine::Slot getPackedSlot (const PluginStateModel::TimelineSlot& slot) noexcept
     {
         return ToyotomiHideyoshiAudioProcessor::unpackDspSlot (
@@ -28,7 +33,15 @@ public:
     static void applyCustomEffectMenuResult (ToyotomiHideyoshiAudioProcessorEditorV2& editor,
                                             int targetBar, int result)
     {
-        editor.applyCustomEffectMenuResult (targetBar, result);
+        const auto ui = editor.processor.getStateModel().getUiState();
+        const auto generation = editor.processor.getStateModel().getProjectPresetEditGeneration();
+        editor.applyCustomEffectMenuResult (targetBar, ui.projectPresetId, generation, result);
+    }
+
+    static bool applyProjectPresetInherit (ToyotomiHideyoshiAudioProcessorEditorV2& editor,
+                                           int targetBar, int profileId, uint64_t generation)
+    {
+        return editor.applyProjectPresetInherit (targetBar, profileId, generation);
     }
 
     static void setDirectStairReferenceSlot (ToyotomiHideyoshiAudioProcessor& processor, int bar) noexcept
@@ -2415,15 +2428,68 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    && state.getSlot (2).customEffectId == PluginStateModel::kLegacyCustomEffectId,
                    "selecting-other-preset-clears-custom-effect-id");
 
-    ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference, dryReference;
+    const auto manualBarOne = state.getSlot (0);
+    state.setProjectPresetId (1);
+    state.selectBar (0);
+    const auto inheritedProfileUi = render (*editor);
+    const auto bravoPresetEdit = editor->debugClickAt ({ 878, 132 }); // BAR 1 -> FORWARD CUT.
+    const auto overriddenProfileUi = render (*editor);
+    const auto hasBravoOverride = state.hasProjectPresetBarOverride (1, 0);
+    const auto bravoOverride = state.getProjectPresetBarOverride (1, 0);
+    const auto editGeneration = state.getProjectPresetEditGeneration();
+    state.selectBar (1);
+    const auto staleInheritRejected = ! RuntimeSmokeTestAccess::applyProjectPresetInherit (
+        *editor, 0, 1, editGeneration);
+    state.selectBar (0);
+    RuntimeSmokeTestAccess::applyCustomEffectMenuResult (*editor, 0, 2);
+    const auto profileCustom = state.getProjectPresetBarOverride (1, 0);
+    const auto profileCustomRouteCorrect = profileCustom.present
+        && profileCustom.slot.preset == PluginStateModel::ScratchPreset::custom
+        && profileCustom.slot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::customBravoStair
+        && profileCustom.slot.customEffectId == PluginStateModel::kBravoStairCustomEffectId;
+    const auto profileEditGeneration = state.getProjectPresetEditGeneration();
+    const auto profileInheritApplied = RuntimeSmokeTestAccess::applyProjectPresetInherit (
+        *editor, 0, 1, profileEditGeneration);
+    const auto revertedProfileUi = render (*editor);
+    pass &= check (bravoPresetEdit && hasBravoOverride
+                   && bravoOverride.slot.preset == PluginStateModel::ScratchPreset::forwardCut
+                   && cropsDiffer (inheritedProfileUi, overriddenProfileUi, { 836, 100, 84, 64 })
+                   && state.getSlot (0).preset == manualBarOne.preset
+                   && state.getSlot (0).motion == manualBarOne.motion
+                   && staleInheritRejected && profileCustomRouteCorrect && profileInheritApplied
+                   && ! state.hasProjectPresetBarOverride (1, 0)
+                   && cropsDiffer (overriddenProfileUi, revertedProfileUi, { 836, 100, 84, 64 }),
+                   "bravo-profile-edit-overrides-bar-and-inherit-preserves-init-state");
+
+    ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference, dryReference,
+                                   overlayReference, overlayOff, overlayDryReference;
     customProcessor.prepareToPlay (48000.0, 512);
     approvedStairReference.prepareToPlay (48000.0, 512);
     dryReference.prepareToPlay (48000.0, 512);
+    overlayReference.prepareToPlay (48000.0, 512);
+    overlayOff.prepareToPlay (48000.0, 512);
+    overlayDryReference.prepareToPlay (48000.0, 512);
     customProcessor.getStateModel().selectBar (60);
     customProcessor.getStateModel().setSlotCustomEffectId (60, PluginStateModel::kBravoStairCustomEffectId);
     // Compare with the actual BRAVO PATTERN schedule, not a synthetic slot.
     approvedStairReference.getStateModel().setProjectPresetId (3);
     dryReference.getStateModel().setProjectPresetId (0);
+    auto fixedStairOverride = PluginStateModel::TimelineSlot {};
+    fixedStairOverride.preset = PluginStateModel::ScratchPreset::custom;
+    fixedStairOverride.length = PluginStateModel::NoteLength::quarter;
+    fixedStairOverride.speed = 1.0f;
+    fixedStairOverride.pitch = 0.0f;
+    fixedStairOverride.depth = 0.85f;
+    fixedStairOverride.projectPresetRoute = PluginStateModel::ProjectPresetRoute::fixedBravoStair;
+    auto& overlayState = RuntimeSmokeTestAccess::getStateModel (overlayReference);
+    auto& overlayOffState = RuntimeSmokeTestAccess::getStateModel (overlayOff);
+    overlayState.setProjectPresetId (3);
+    overlayOffState.setProjectPresetId (3);
+    const auto overlayStored = overlayState.setProjectPresetBarOverride (3, 60, fixedStairOverride);
+    auto offOverride = PluginStateModel::TimelineSlot {};
+    offOverride.preset = PluginStateModel::ScratchPreset::off;
+    const auto offStored = overlayOffState.setProjectPresetBarOverride (3, 60, offOverride);
+    overlayDryReference.getStateModel().setProjectPresetId (0);
     const auto& actualSchedule = BravoProjectPresets::songSchedule (3);
     const auto actualBar61 = actualSchedule[(size_t) 60];
     pass &= check (actualBar61.preset == TimelineScratchEngine::Preset::stairAccelerate
@@ -2432,10 +2498,13 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    && std::abs (actualBar61.pitch) < 1.0e-6f
                    && std::abs (actualBar61.depth - 0.85f) < 1.0e-6f,
                    "bravo-pattern-actual-bar61-approved-quarter-note-settings");
-    TestPlayHead customHead, referenceHead, dryHead;
+    TestPlayHead customHead, referenceHead, dryHead, overlayHead, overlayOffHead, overlayDryHead;
     customProcessor.setPlayHead (&customHead);
     approvedStairReference.setPlayHead (&referenceHead);
     dryReference.setPlayHead (&dryHead);
+    overlayReference.setPlayHead (&overlayHead);
+    overlayOff.setPlayHead (&overlayOffHead);
+    overlayDryReference.setPlayHead (&overlayDryHead);
     constexpr int blockSize = 512;
     constexpr int samplesPerQuarter = 24000; // 48 kHz at 120 BPM.
     constexpr int bar61StartSample = samplesPerQuarter * 4; // Start at PPQ 236, one bar before PPQ 240.
@@ -2443,11 +2512,15 @@ bool testCustomEffectMenuRoutingAndBarCapture()
     constexpr int renderEndSample = samplesPerQuarter * 12;
     constexpr int renderFrames = ((renderEndSample + blockSize - 1) / blockSize) * blockSize;
     constexpr int renderBlocks = renderFrames / blockSize;
-    juce::AudioBuffer<float> customBuffer (2, blockSize), referenceBuffer (2, blockSize), dryBuffer (2, blockSize);
+    juce::AudioBuffer<float> customBuffer (2, blockSize), referenceBuffer (2, blockSize), dryBuffer (2, blockSize),
+                             overlayBuffer (2, blockSize), overlayOffBuffer (2, blockSize), overlayDryBuffer (2, blockSize);
     juce::AudioBuffer<float> inputRender (2, renderFrames), customRender (2, renderFrames);
-    juce::AudioBuffer<float> referenceRender (2, renderFrames), dryRender (2, renderFrames);
+    juce::AudioBuffer<float> referenceRender (2, renderFrames), dryRender (2, renderFrames),
+                              overlayRender (2, renderFrames), overlayOffRender (2, renderFrames),
+                              overlayDryRender (2, renderFrames);
     juce::MidiBuffer midi;
-    float maxReferenceError = 0.0f, maxWetVsDry = 0.0f;
+    float maxReferenceError = 0.0f, maxOverlayReferenceError = 0.0f,
+          maxOverlayOffError = 0.0f, maxWetVsDry = 0.0f;
     float maxPreviousBarDelta = 0.0f, maxFollowingBarDelta = 0.0f;
     bool finiteOutput = true;
     for (int block = 0; block < renderBlocks; ++block)
@@ -2457,6 +2530,9 @@ bool testCustomEffectMenuRoutingAndBarCapture()
         customHead.set (true, ppq, 120.0, 4, 4, firstSample);
         referenceHead.set (true, ppq, 120.0, 4, 4, firstSample);
         dryHead.set (true, ppq, 120.0, 4, 4, firstSample);
+        overlayHead.set (true, ppq, 120.0, 4, 4, firstSample);
+        overlayOffHead.set (true, ppq, 120.0, 4, 4, firstSample);
+        overlayDryHead.set (true, ppq, 120.0, 4, 4, firstSample);
         for (int i = 0; i < blockSize; ++i)
             for (int channel = 0; channel < 2; ++channel)
             {
@@ -2467,11 +2543,17 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                 customBuffer.setSample (channel, i, value);
                 referenceBuffer.setSample (channel, i, value);
                 dryBuffer.setSample (channel, i, value);
+                overlayBuffer.setSample (channel, i, value);
+                overlayOffBuffer.setSample (channel, i, value);
+                overlayDryBuffer.setSample (channel, i, value);
                 inputRender.setSample (channel, firstSample + i, value);
             }
         customProcessor.processBlock (customBuffer, midi);
         approvedStairReference.processBlock (referenceBuffer, midi);
         dryReference.processBlock (dryBuffer, midi);
+        overlayReference.processBlock (overlayBuffer, midi);
+        overlayOff.processBlock (overlayOffBuffer, midi);
+        overlayDryReference.processBlock (overlayDryBuffer, midi);
         for (int channel = 0; channel < 2; ++channel)
             for (int i = 0; i < blockSize; ++i)
             {
@@ -2479,11 +2561,20 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                 const auto custom = customBuffer.getSample (channel, i);
                 const auto reference = referenceBuffer.getSample (channel, i);
                 const auto dry = dryBuffer.getSample (channel, i);
+                const auto overlay = overlayBuffer.getSample (channel, i);
+                const auto overrideOff = overlayOffBuffer.getSample (channel, i);
+                const auto overrideDry = overlayDryBuffer.getSample (channel, i);
                 customRender.setSample (channel, sampleIndex, custom);
                 referenceRender.setSample (channel, sampleIndex, reference);
                 dryRender.setSample (channel, sampleIndex, dry);
-                finiteOutput &= std::isfinite (custom) && std::isfinite (reference) && std::isfinite (dry);
+                overlayRender.setSample (channel, sampleIndex, overlay);
+                overlayOffRender.setSample (channel, sampleIndex, overrideOff);
+                overlayDryRender.setSample (channel, sampleIndex, overrideDry);
+                finiteOutput &= std::isfinite (custom) && std::isfinite (reference) && std::isfinite (dry)
+                    && std::isfinite (overlay) && std::isfinite (overrideOff) && std::isfinite (overrideDry);
                 maxReferenceError = juce::jmax (maxReferenceError, std::abs (custom - reference));
+                maxOverlayReferenceError = juce::jmax (maxOverlayReferenceError, std::abs (overlay - reference));
+                maxOverlayOffError = juce::jmax (maxOverlayOffError, std::abs (overrideOff - overrideDry));
                 const auto dryDelta = std::abs (custom - dry);
                 if (sampleIndex >= bar61StartSample && sampleIndex < bar62StartSample)
                     maxWetVsDry = juce::jmax (maxWetVsDry, dryDelta);
@@ -2503,6 +2594,11 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    "custom-bravo-bar61-is-non-dry-and-does-not-affect-previous-bar");
     pass &= check (maxFollowingBarDelta < 1.0e-3f && finiteOutput,
                    "custom-bravo-following-empty-bar-is-dry-and-finite");
+    pass &= check (overlayStored && maxOverlayReferenceError < 1.0e-3f,
+                   "profile-bar-fixed-stair-override-renders-same-as-source-profile");
+    pass &= check (offStored && overlayOffState.hasProjectPresetBarOverride (3, 60)
+                   && maxOverlayOffError < 1.0e-3f,
+                   "profile-bar-explicit-off-override-is-dry-not-inherited");
     juce::WavAudioFormat wav;
     const auto saveBar61Wav = [&] (const char* name, const juce::AudioBuffer<float>& audio)
     {
@@ -2514,11 +2610,16 @@ bool testCustomEffectMenuRoutingAndBarCapture()
     pass &= check (saveBar61Wav ("phase1-render-bar61-input.wav", inputRender)
                    && saveBar61Wav ("phase1-render-bar61-bravo-pattern.wav", referenceRender)
                    && saveBar61Wav ("phase1-render-bar61-custom.wav", customRender)
-                   && saveBar61Wav ("phase1-render-bar61-dry.wav", dryRender),
+                    && saveBar61Wav ("phase1-render-bar61-dry.wav", dryRender)
+                    && saveBar61Wav ("phase1-render-bar61-profile-override.wav", overlayRender)
+                    && saveBar61Wav ("phase1-render-bar61-profile-off.wav", overlayOffRender),
                    "custom-bravo-bar61-comparison-wavs-written");
     customProcessor.setPlayHead (nullptr);
     approvedStairReference.setPlayHead (nullptr);
     dryReference.setPlayHead (nullptr);
+    overlayReference.setPlayHead (nullptr);
+    overlayOff.setPlayHead (nullptr);
+    overlayDryReference.setPlayHead (nullptr);
     return pass;
 }
 

@@ -119,6 +119,44 @@ CellState resolveCellState (bool selected, bool playing) noexcept
     return normalState;
 }
 
+bool isProjectProfile (int profileId) noexcept { return profileId >= 1 && profileId <= 3; }
+
+PluginStateModel::TimelineSlot profileTimelineSlot (int profileId, int bar) noexcept
+{
+    PluginStateModel::TimelineSlot result;
+    if (! isProjectProfile (profileId) || bar < 0 || bar >= PluginStateModel::kNumBars)
+        return result;
+    const auto profileSlots = BravoProjectPresets::make (profileId);
+    const auto& source = profileSlots[(size_t) bar];
+    result.length = static_cast<PluginStateModel::NoteLength> (static_cast<uint8_t> (source.length));
+    result.speed = source.speed;
+    result.pitch = source.pitch;
+    result.depth = source.depth;
+    if (source.preset == TimelineScratchEngine::Preset::stairAccelerate)
+    {
+        result.preset = PluginStateModel::ScratchPreset::custom;
+        result.projectPresetRoute = PluginStateModel::ProjectPresetRoute::fixedBravoStair;
+    }
+    else
+        result.preset = static_cast<PluginStateModel::ScratchPreset> (static_cast<uint8_t> (source.preset));
+    return result;
+}
+
+PluginStateModel::TimelineSlot effectiveTimelineSlot (PluginStateModel& model, int profileId, int bar)
+{
+    if (! PluginStateModel::hasSelectedBar (bar)) return {};
+    if (! isProjectProfile (profileId)) return model.getSlot (bar);
+    if (model.hasProjectPresetBarOverride (profileId, bar))
+        return model.getProjectPresetBarOverride (profileId, bar).slot;
+    return profileTimelineSlot (profileId, bar);
+}
+
+bool storeEffectiveTimelineSlot (PluginStateModel& model, int profileId, int bar,
+                                const PluginStateModel::TimelineSlot& slot)
+{
+    return isProjectProfile (profileId) && model.setProjectPresetBarOverride (profileId, bar, slot);
+}
+
 // Every dynamic value is assembled from source-derived sprites. There is no
 // JUCE font fallback: a missing native glyph must fail validation visibly,
 // never silently replace the approved visual language.
@@ -308,12 +346,22 @@ class ToyotomiHideyoshiAudioProcessorEditorV2::HitRegion final : public juce::Co
 {
 public:
     HitRegion (std::function<void()> downCallback, std::function<void()> upCallback = {},
-               std::function<void (ControlButtonState)> visualCallback = {}, bool actionOnRelease = false)
-        : down (std::move (downCallback)), up (std::move (upCallback)), visual (std::move (visualCallback)), releaseAction (actionOnRelease)
+               std::function<void (ControlButtonState)> visualCallback = {}, bool actionOnRelease = false,
+               std::function<void()> popupCallback = {})
+        : down (std::move (downCallback)), up (std::move (upCallback)), visual (std::move (visualCallback)),
+          popup (std::move (popupCallback)), releaseAction (actionOnRelease)
     {
         setOpaque (false);
     }
-    void mouseDown (const juce::MouseEvent& event) override { beginPress (getLocalBounds().contains (event.getPosition())); }
+    void mouseDown (const juce::MouseEvent& event) override
+    {
+        if (event.mods.isPopupMenu())
+        {
+            if (popup && getLocalBounds().contains (event.getPosition())) popup();
+            return;
+        }
+        beginPress (getLocalBounds().contains (event.getPosition()));
+    }
     void mouseUp (const juce::MouseEvent& event) override { endPress (getLocalBounds().contains (event.getPosition())); }
     void mouseEnter (const juce::MouseEvent&) override { setHovered (true); }
     void mouseExit (const juce::MouseEvent&) override { setHovered (false); if (releaseAction && armed) setPressedVisual (false); }
@@ -334,6 +382,12 @@ public:
         const auto wasArmed = armed;
         endPress (inside);
         return releaseAction ? wasArmed && inside : inside;
+    }
+    bool popupAt (juce::Point<int> point)
+    {
+        if (! popup || ! getBounds().contains (point)) return false;
+        popup();
+        return true;
     }
 private:
     void beginPress (bool inside)
@@ -362,6 +416,7 @@ private:
     }
     std::function<void()> down, up;
     std::function<void (ControlButtonState)> visual;
+    std::function<void()> popup;
     bool releaseAction = false, armed = false, hovered = false, pressedVisual = false;
 };
 
@@ -378,10 +433,18 @@ public:
         const auto bar = state.getUiState().selectedBar;
         if (! PluginStateModel::hasSelectedBar (bar))
             return;
-        const auto& slot = state.getSlot (bar);
-        if (index == 0) state.setSlotSpeed (bar, slot.speed + delta * .012f);
-        else if (index == 1) state.setSlotPitch (bar, slot.pitch + delta * .20f);
-        else state.setSlotDepth (bar, slot.depth + delta * .01f);
+        const auto profileId = state.getUiState().projectPresetId;
+        auto slot = effectiveTimelineSlot (state, profileId, bar);
+        if ((index == 0 || index == 1)
+            && slot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::fixedBravoStair)
+            return;
+        if (index == 0) slot.speed = juce::jlimit (PluginStateModel::kMinSpeed, PluginStateModel::kMaxSpeed, slot.speed + delta * .012f);
+        else if (index == 1) slot.pitch = juce::jlimit (PluginStateModel::kMinPitch, PluginStateModel::kMaxPitch, slot.pitch + delta * .20f);
+        else slot.depth = juce::jlimit (0.0f, 1.0f, slot.depth + delta * .01f);
+        if (isProjectProfile (profileId)) storeEffectiveTimelineSlot (state, profileId, bar, slot);
+        else if (index == 0) state.setSlotSpeed (bar, slot.speed);
+        else if (index == 1) state.setSlotPitch (bar, slot.pitch);
+        else state.setSlotDepth (bar, slot.depth);
     }
 private:
     ToyotomiHideyoshiAudioProcessor& processor;
@@ -601,11 +664,7 @@ public:
         const int selected = ui.selectedBar;
         const int playing = processor.getCurrentTimelineSlot();
         const bool hasSelection = PluginStateModel::hasSelectedBar (selected);
-        // A project profile replaces the audible 64-BAR slot source, so its
-        // minis must be projected into BAR MAP as well.  The editable manual
-        // state remains untouched and is still the source while Init is active.
-        const bool projectProfileActive = ui.projectPresetId >= 1 && ui.projectPresetId <= 3;
-        const auto projectProfileSlots = BravoProjectPresets::make (ui.projectPresetId);
+        const bool projectProfileActive = isProjectProfile (ui.projectPresetId);
 
         for (int index = 0; index < 4; ++index)
             drawNative (g, assets.tabs[(size_t) index][tabHighlight == index ? 1 : 0], kTabs[(size_t) index]);
@@ -619,29 +678,36 @@ public:
             // single current-preset overlay; selected+playing uses a designed
             // dual-ring shell instead of independently layered state images.
             drawNative (g, assets.barCells[(size_t) bar][(size_t) state], bounds);
-            const auto& manualSlot = processor.getStateModel().getSlot (bar);
-            const auto isCustomBravoStair = ! projectProfileActive
-                && manualSlot.preset == PluginStateModel::ScratchPreset::custom
-                && manualSlot.customEffectId == PluginStateModel::kBravoStairCustomEffectId;
+            const auto manualSlot = effectiveTimelineSlot (processor.getStateModel(), ui.projectPresetId, bar);
+            const auto isBravoStair = manualSlot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::fixedBravoStair
+                || (manualSlot.projectPresetRoute == PluginStateModel::ProjectPresetRoute::customBravoStair
+                    && manualSlot.preset == PluginStateModel::ScratchPreset::custom
+                    && manualSlot.customEffectId == PluginStateModel::kBravoStairCustomEffectId)
+                || (! projectProfileActive && manualSlot.preset == PluginStateModel::ScratchPreset::custom
+                    && manualSlot.customEffectId == PluginStateModel::kBravoStairCustomEffectId);
             const juce::Rectangle<int> miniBounds { bounds.getX() + 8, bounds.getY() + 36, 40, 20 };
-            if (isCustomBravoStair)
+            if (isBravoStair)
             {
                 drawBravoStairPreview (g, miniBounds);
-                continue;
             }
-            const auto miniPreset = projectProfileActive
-                ? static_cast<int> (projectProfileSlots[(size_t) bar].preset)
-                : static_cast<int> (manualSlot.preset);
-            // The new stair algorithm uses the existing zigzag mini artwork.
-            const auto miniAsset = miniPreset == (int) TimelineScratchEngine::Preset::stairAccelerate
-                ? (int) TimelineScratchEngine::Preset::zigzag : miniPreset;
-            drawNative (g, assets.barMinis[(size_t) miniAsset],
-                        miniBounds);
+            else
+            {
+                const auto miniPreset = static_cast<int> (manualSlot.preset);
+                drawNative (g, assets.barMinis[(size_t) miniPreset], miniBounds);
+            }
+            if (projectProfileActive && bar == playing
+                && processor.isProjectPresetBarEditPending (ui.projectPresetId, bar, manualSlot))
+            {
+                g.setColour (juce::Colour (0xffffbd3c));
+                g.fillEllipse ((float) bounds.getRight() - 7.0f, (float) bounds.getY() + 5.0f, 3.0f, 3.0f);
+            }
         }
 
         // Slot zero supplies the existing effective defaults while no BAR is
         // selected; it never contributes a selected image in that state.
-        const auto& slot = processor.getStateModel().getSlot (hasSelection ? selected : 0);
+        const auto& xySlot = processor.getStateModel().getSlot (hasSelection ? selected : 0);
+        const auto slot = effectiveTimelineSlot (processor.getStateModel(), ui.projectPresetId,
+                                                 hasSelection ? selected : 0);
         for (int index = 0; index < 10; ++index)
             drawNative (g, assets.presets[(size_t) index][hasSelection && index == (int) slot.preset ? 1 : 0], kPresets[(size_t) index]);
         for (int index = 0; index < 5; ++index)
@@ -721,12 +787,12 @@ public:
             };
             g.saveState();
             g.reduceClipRegion (pad);
-            if (slot.xyMotionExists && ! slot.xyMotion.empty())
+            if (xySlot.xyMotionExists && ! xySlot.xyMotion.empty())
             {
                 juce::Path trace;
-                for (size_t index = 0; index < slot.xyMotion.size(); ++index)
+                for (size_t index = 0; index < xySlot.xyMotion.size(); ++index)
                 {
-                    const auto location = toPoint (slot.xyMotion[index]);
+                    const auto location = toPoint (xySlot.xyMotion[index]);
                     if (index == 0) trace.startNewSubPath (location); else trace.lineTo (location);
                 }
                 const auto activeTrace = xyRecording || selected == playing;
@@ -738,7 +804,7 @@ public:
                 g.setColour (juce::Colour (0xfffff0bc));
                 g.strokePath (trace, juce::PathStrokeType (1.15f));
             }
-            const PluginStateModel::MotionPoint current { slot.currentX, slot.currentY };
+            const PluginStateModel::MotionPoint current { xySlot.currentX, xySlot.currentY };
             const auto currentPoint = toPoint (current);
             const auto activePoint = xyRecording || selected == playing;
             g.setColour (juce::Colour (0xffffbd3c).withAlpha (activePoint ? 0.18f : 0.08f));
@@ -787,17 +853,58 @@ ToyotomiHideyoshiAudioProcessorEditorV2::ToyotomiHideyoshiAudioProcessorEditorV2
     for (int index = 0; index < 4; ++index)
         addImageHit (kTabs[(size_t) index], [this, index] { surface->selectTab (index); });
     for (int index = 0; index < 16; ++index)
-        addImageHit (cellBounds (index), [this, index] { stopXYRecording(); const auto page = processor.getStateModel().getUiState().selectedTab; processor.getStateModel().selectBar (page * 16 + index); });
+        addImageHit (cellBounds (index), [this, index]
+        {
+            stopXYRecording();
+            const auto page = processor.getStateModel().getUiState().selectedTab;
+            processor.getStateModel().selectBar (page * 16 + index);
+            surface->repaint();
+        }, [this, index]
+        {
+            const auto page = processor.getStateModel().getUiState().selectedTab;
+            const auto bar = page * 16 + index;
+            processor.getStateModel().selectBar (bar);
+            showBarContextMenu (bar);
+        });
     for (int index = 0; index < 10; ++index)
         addImageHit (kPresets[(size_t) index], [this, index]
         {
             if (index == static_cast<int> (PluginStateModel::ScratchPreset::custom))
                 showCustomEffectMenu();
             else
-                processor.getStateModel().setSelectedPreset ((PluginStateModel::ScratchPreset) index);
+            {
+                auto& state = processor.getStateModel();
+                const auto ui = state.getUiState();
+                if (! PluginStateModel::hasSelectedBar (ui.selectedBar)) return;
+                if (isProjectProfile (ui.projectPresetId))
+                {
+                    auto slot = effectiveTimelineSlot (state, ui.projectPresetId, ui.selectedBar);
+                    slot.preset = (PluginStateModel::ScratchPreset) index;
+                    slot.customEffectId = PluginStateModel::kLegacyCustomEffectId;
+                    slot.projectPresetRoute = PluginStateModel::ProjectPresetRoute::preset;
+                    slot.customMotion = false;
+                    slot.motion.clear();
+                    storeEffectiveTimelineSlot (state, ui.projectPresetId, ui.selectedBar, slot);
+                }
+                else state.setSelectedPreset ((PluginStateModel::ScratchPreset) index);
+                surface->repaint();
+            }
         });
     for (int index = 0; index < 5; ++index)
-        addImageHit (kLengths[(size_t) index], [this, index] { processor.getStateModel().setSelectedLength ((PluginStateModel::NoteLength) index); });
+        addImageHit (kLengths[(size_t) index], [this, index]
+        {
+            auto& state = processor.getStateModel();
+            const auto ui = state.getUiState();
+            if (! PluginStateModel::hasSelectedBar (ui.selectedBar)) return;
+            if (isProjectProfile (ui.projectPresetId))
+            {
+                auto slot = effectiveTimelineSlot (state, ui.projectPresetId, ui.selectedBar);
+                slot.length = (PluginStateModel::NoteLength) index;
+                storeEffectiveTimelineSlot (state, ui.projectPresetId, ui.selectedBar, slot);
+            }
+            else state.setSelectedLength ((PluginStateModel::NoteLength) index);
+            surface->repaint();
+        });
     addImageHit ({ 931, 14, 80, 31 }, [this] { auto& state = processor.getStateModel(); state.setBypass (! state.getUiState().bypass); });
     addImageHit (GeneratedLayout::hostSyncBounds(), [this] { processor.setHostSyncEnabled (! processor.isHostSyncEnabled()); });
     addImageHit (GeneratedLayout::presetSelectorBounds(), [this] { showProjectPresetMenu(); });
@@ -908,6 +1015,12 @@ bool ToyotomiHideyoshiAudioProcessorEditorV2::debugClickAt (juce::Point<int> poi
         if (hit->pressAt (point)) return hit->releaseAt (point);
     return false;
 }
+bool ToyotomiHideyoshiAudioProcessorEditorV2::debugPopupAt (juce::Point<int> point)
+{
+    for (auto* hit : hitRegions)
+        if (hit->popupAt (point)) return true;
+    return false;
+}
 bool ToyotomiHideyoshiAudioProcessorEditorV2::debugMouseDownAt (juce::Point<int> point)
 {
     for (auto* hit : hitRegions)
@@ -996,17 +1109,56 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::showProjectPresetMenu()
                         });
 }
 
+void ToyotomiHideyoshiAudioProcessorEditorV2::showBarContextMenu (int targetBar)
+{
+    auto& state = processor.getStateModel();
+    const auto profileId = state.getUiState().projectPresetId;
+    if (! isProjectProfile (profileId) || ! state.hasProjectPresetBarOverride (profileId, targetBar)) return;
+    const auto editGeneration = state.getProjectPresetEditGeneration();
+    juce::PopupMenu menu;
+    menu.setLookAndFeel (projectPresetLookAndFeel.get());
+    menu.addItem (1, "Inherit BRAVO preset");
+    const auto bounds = cellBounds (targetBar % 16);
+    const juce::Rectangle<int> popupTarget { bounds.getX(), bounds.getBottom(), bounds.getWidth(), 1 };
+    const auto target = localAreaToGlobal (popupTarget);
+    juce::Component::SafePointer<ToyotomiHideyoshiAudioProcessorEditorV2> safeEditor (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this)
+                            .withTargetScreenArea (target).withMinimumWidth (bounds.getWidth()).withMaximumNumColumns (1),
+                        [safeEditor, targetBar, profileId, editGeneration] (int result)
+                        {
+                            if (safeEditor == nullptr || result != 1) return;
+                            safeEditor->applyProjectPresetInherit (targetBar, profileId, editGeneration);
+                        });
+}
+
+bool ToyotomiHideyoshiAudioProcessorEditorV2::applyProjectPresetInherit (int targetBar, int targetProfile,
+                                                                          uint64_t editGeneration)
+{
+    auto& state = processor.getStateModel();
+    const auto ui = state.getUiState();
+    if (! isProjectProfile (targetProfile) || ui.projectPresetId != targetProfile
+        || ui.selectedBar != targetBar || state.getProjectPresetEditGeneration() != editGeneration)
+        return false;
+    const auto cleared = state.clearProjectPresetBarOverride (targetProfile, targetBar);
+    if (cleared && surface != nullptr) surface->repaint();
+    return cleared;
+}
+
 void ToyotomiHideyoshiAudioProcessorEditorV2::showCustomEffectMenu()
 {
     auto& model = processor.getStateModel();
-    const auto targetBar = model.getUiState().selectedBar;
+    const auto ui = model.getUiState();
+    const auto targetBar = ui.selectedBar;
     if (! PluginStateModel::hasSelectedBar (targetBar)) return;
 
-    const auto& slot = model.getSlot (targetBar);
+    const auto targetProfile = ui.projectPresetId;
+    const auto editGeneration = model.getProjectPresetEditGeneration();
+    const auto slot = effectiveTimelineSlot (model, targetProfile, targetBar);
+    const auto& manualSlot = model.getSlot (targetBar);
     const auto isCustom = slot.preset == PluginStateModel::ScratchPreset::custom;
     juce::PopupMenu menu;
     menu.setLookAndFeel (projectPresetLookAndFeel.get());
-    if (slot.xyMotionExists)
+    if (manualSlot.xyMotionExists)
     {
         menu.addItem (100, "XY PAD takes priority on this BAR", false);
         menu.addSeparator();
@@ -1022,21 +1174,33 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::showCustomEffectMenu()
     juce::Component::SafePointer<ToyotomiHideyoshiAudioProcessorEditorV2> safeEditor (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this)
                             .withTargetScreenArea (target).withMinimumWidth (selector.getWidth()).withMaximumNumColumns (1),
-                        [safeEditor, targetBar] (int result)
+                        [safeEditor, targetBar, targetProfile, editGeneration] (int result)
                         {
                             if (safeEditor == nullptr || result == 0) return;
-                            safeEditor->applyCustomEffectMenuResult (targetBar, result);
+                            safeEditor->applyCustomEffectMenuResult (targetBar, targetProfile, editGeneration, result);
                         });
 }
 
-void ToyotomiHideyoshiAudioProcessorEditorV2::applyCustomEffectMenuResult (int targetBar, int menuResult)
+void ToyotomiHideyoshiAudioProcessorEditorV2::applyCustomEffectMenuResult (int targetBar, int targetProfile,
+                                                                            uint64_t editGeneration, int menuResult)
 {
     if (! PluginStateModel::hasSelectedBar (targetBar) || (menuResult != 1 && menuResult != 2)) return;
     auto& state = processor.getStateModel();
-    if (state.getUiState().selectedBar != targetBar) return;
+    const auto ui = state.getUiState();
+    if (ui.selectedBar != targetBar || ui.projectPresetId != targetProfile
+        || state.getProjectPresetEditGeneration() != editGeneration) return;
     const auto effectId = menuResult == 2 ? PluginStateModel::kBravoStairCustomEffectId
                                           : PluginStateModel::kLegacyCustomEffectId;
-    state.setSlotCustomEffectId (targetBar, effectId);
+    if (isProjectProfile (targetProfile))
+    {
+        auto slot = effectiveTimelineSlot (state, targetProfile, targetBar);
+        slot.preset = PluginStateModel::ScratchPreset::custom;
+        slot.customEffectId = effectId;
+        slot.projectPresetRoute = menuResult == 2 ? PluginStateModel::ProjectPresetRoute::customBravoStair
+                                                   : PluginStateModel::ProjectPresetRoute::preset;
+        storeEffectiveTimelineSlot (state, targetProfile, targetBar, slot);
+    }
+    else state.setSlotCustomEffectId (targetBar, effectId);
     surface->repaint();
 }
 
@@ -1049,9 +1213,10 @@ void ToyotomiHideyoshiAudioProcessorEditorV2::stepProjectPreset (int direction)
     surface->repaint();
 }
 
-void ToyotomiHideyoshiAudioProcessorEditorV2::addImageHit (juce::Rectangle<int> bounds, std::function<void()> fn)
+void ToyotomiHideyoshiAudioProcessorEditorV2::addImageHit (juce::Rectangle<int> bounds, std::function<void()> fn,
+                                                            std::function<void()> popup)
 {
-    auto* hit = new HitRegion (std::move (fn));
+    auto* hit = new HitRegion (std::move (fn), {}, {}, false, std::move (popup));
     hit->setBounds (bounds);
     addAndMakeVisible (hit);
     hitRegions.add (hit);

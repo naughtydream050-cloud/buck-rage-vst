@@ -21,6 +21,8 @@ public:
         Preset preset = Preset::off;
         Length length = Length::oneBar;
         float speed = 1.0f, pitch = 0.0f, depth = 1.0f;
+        // Internal routing only; never serialized or set by fixed song presets.
+        bool customStairControls = false;
     };
 
     // Immutable optional song schedule. Its zero-based indexes correspond to
@@ -29,10 +31,16 @@ public:
     {
         const Slot* slots = nullptr;
         int slotCount = 0;
+        // Optional effective visible-map snapshot for absolute BAR 1-64.
+        // Bars beyond this range always use the immutable song schedule above.
+        const Slot* visibleSlots = nullptr;
+        int visibleSlotCount = 0;
 
         const Slot& slotAt (int64_t absoluteBar) const noexcept
         {
             static const Slot dry {};
+            if (visibleSlots != nullptr && absoluteBar >= 0 && absoluteBar < visibleSlotCount)
+                return visibleSlots[(size_t) absoluteBar];
             return slots != nullptr && absoluteBar >= 0 && absoluteBar < slotCount
                 ? slots[(size_t) absoluteBar] : dry;
         }
@@ -185,6 +193,8 @@ private:
            motionCandidateStartSerial = -1.0,
            motionCandidateSilenceSamples = 0.0;
     double stairWindowSamples = 0.0, stairSourceStartSerial = 0.0;
+    double stairReadSerial = 0.0, stairRateMultiplier = 1.0;
+    int stairLastAttack = -1;
     int backspinWrapSamples = 1, backspinWrapProgress = 1;
     int forwardWrapSamples = 1, forwardWrapProgress = 1;
     uint32_t backspinCompletedWraps = 0, forwardCompletedWraps = 0;

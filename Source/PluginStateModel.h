@@ -16,6 +16,7 @@ public:
     static constexpr int kBravoStairCustomEffectId = 1;
     enum class ScratchPreset { off, forwardCut, backspin, chirp, baby, transform, drag, zigzag, tapeBrake, custom };
     enum class NoteLength { sixteenth, eighth, quarter, half, oneBar };
+    enum class ProjectPresetRoute { preset, fixedBravoStair, customBravoStair };
 
     struct MotionPoint
     {
@@ -42,6 +43,12 @@ public:
         // Backward-compatible custom effect identifier. Menus use this to
         // distinguish LEGACY_CUSTOM (default, no ID) from newer variants.
         int customEffectId = kLegacyCustomEffectId;
+        ProjectPresetRoute projectPresetRoute = ProjectPresetRoute::preset;
+    };
+    struct ProjectPresetBarOverride
+    {
+        bool present = false;
+        TimelineSlot slot;
     };
     struct UiState
     {
@@ -73,6 +80,11 @@ public:
     void setInternalTimeSignature (int numerator, int denominator);
     void setProjectPresetId (int);
     static juce::String projectPresetText (int presetId) noexcept;
+    bool hasProjectPresetBarOverride (int profileId, int bar) const noexcept;
+    const ProjectPresetBarOverride& getProjectPresetBarOverride (int profileId, int bar) const noexcept;
+    bool setProjectPresetBarOverride (int profileId, int bar, const TimelineSlot& slot);
+    bool clearProjectPresetBarOverride (int profileId, int bar);
+    uint64_t getProjectPresetEditGeneration() const noexcept { return projectPresetEditGeneration; }
     void setSlotPreset (int, ScratchPreset);
     // Set a per-BAR custom effect ID: only legacy -1 or BRAVO stair ID 1 accepted.
     // Non-CUSTOM preset assignment clears the ID; effect assignment preserves motion/XY.
@@ -118,6 +130,7 @@ private:
     static std::vector<MotionPoint> sanitiseMotion (const std::vector<MotionPoint>&);
     static std::vector<MotionPoint> sanitiseXYMotion (const std::vector<MotionPoint>&);
     static std::vector<MotionPoint> presetMotion (ScratchPreset);
+    static void readSlot (const juce::ValueTree&, TimelineSlot&);
     void notifyDspSlotChanged (int);
     void notifyDspXYMotionChanged (int);
     void notifyAllDspSlotsChanged();
@@ -126,6 +139,8 @@ private:
     TimelineSlot& mutableSlot (int) noexcept;
 
     std::array<TimelineSlot, kNumBars> slots {};
+    std::array<std::array<ProjectPresetBarOverride, kNumBars>, 3> projectPresetOverrides {};
+    uint64_t projectPresetEditGeneration = 0;
     UiState ui {};
     TimelineSlot fallback {};
     std::function<void (int, const TimelineSlot&)> dspSlotChanged;

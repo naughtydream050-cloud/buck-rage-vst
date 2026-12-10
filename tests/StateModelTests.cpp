@@ -13,6 +13,85 @@ void check (bool value, const char* label) { std::cout << (value ? "PASS " : "FA
 int main()
 {
     {
+        using Model = PluginStateModel;
+        using Preset = Model::ScratchPreset;
+        using Route = Model::ProjectPresetRoute;
+        Model model;
+        model.setSlotPreset (0, Preset::chirp);
+        model.beginSlotXYMotion (0, .25f, .75f);
+        model.appendSlotXYMotion (0, .75f, .25f, .5);
+        const auto manualXY = model.getSlot (0).xyMotion;
+        Model::TimelineSlot off;
+        Model::TimelineSlot fixed = model.getSlot (0);
+        fixed.projectPresetRoute = Route::fixedBravoStair;
+        fixed.length = Model::NoteLength::half;
+        fixed.depth = .25f;
+        Model::TimelineSlot custom;
+        custom.preset = Preset::custom;
+        custom.projectPresetRoute = Route::customBravoStair;
+        custom.customEffectId = Model::kBravoStairCustomEffectId;
+        custom.speed = 1.5f;
+        custom.pitch = -4.0f;
+        check (model.setProjectPresetBarOverride (1, 0, off)
+               && model.setProjectPresetBarOverride (2, 0, fixed)
+               && model.setProjectPresetBarOverride (3, 63, custom)
+               && ! model.hasProjectPresetBarOverride (1, 63)
+               && ! model.hasProjectPresetBarOverride (3, 0), "profile-override-bar-and-profile-isolation");
+
+        const auto beforeInvalid = model.getProjectPresetEditGeneration();
+        check (! model.setProjectPresetBarOverride (0, 0, fixed)
+               && ! model.setProjectPresetBarOverride (4, 0, fixed)
+               && ! model.setProjectPresetBarOverride (1, -1, fixed)
+               && ! model.setProjectPresetBarOverride (1, 64, fixed)
+               && ! model.setProjectPresetBarOverride (1, 0, [] { Model::TimelineSlot bad; bad.projectPresetRoute = Route::customBravoStair; return bad; }())
+               && ! model.clearProjectPresetBarOverride (2, 63)
+               && ! model.getProjectPresetBarOverride (1, 64).present
+               && model.getProjectPresetEditGeneration() == beforeInvalid, "profile-override-invalid-input-is-not-an-edit");
+
+        model.setProjectPresetId (2);
+        model.selectBar (0);
+        const auto beforeNavigation = model.getProjectPresetEditGeneration();
+        model.setProjectPresetId (1);
+        model.setProjectPresetId (2);
+        model.selectBar (1);
+        model.selectBar (0);
+        check (model.getProjectPresetEditGeneration() == beforeNavigation + 4,
+               "profile-override-generation-invalidates-away-and-back");
+
+        juce::MemoryOutputStream stream;
+        model.toValueTree().writeToStream (stream);
+        auto saved = juce::ValueTree::readFromData (stream.getData(), stream.getDataSize());
+        Model restored;
+        check (restored.fromValueTree (saved) && restored.getUiState().projectPresetId == 2,
+               "profile-overrides-restore-from-project-state");
+        const auto& storedOff = restored.getProjectPresetBarOverride (1, 0);
+        const auto& storedFixed = restored.getProjectPresetBarOverride (2, 0);
+        const auto& storedCustom = restored.getProjectPresetBarOverride (3, 63);
+        check (storedOff.present && storedOff.slot.preset == Preset::off
+               && ! restored.getProjectPresetBarOverride (1, 1).present, "profile-override-off-is-not-inherit");
+        check (storedFixed.present && storedFixed.slot.projectPresetRoute == Route::fixedBravoStair
+               && storedFixed.slot.length == Model::NoteLength::half && storedFixed.slot.depth == .25f
+               && ! storedFixed.slot.xyMotionExists
+               && storedCustom.present && storedCustom.slot.projectPresetRoute == Route::customBravoStair
+               && storedCustom.slot.customEffectId == Model::kBravoStairCustomEffectId
+               && storedCustom.slot.speed == 1.5f && storedCustom.slot.pitch == -4.0f,
+               "profile-override-route-and-values-round-trip");
+        check (restored.clearProjectPresetBarOverride (1, 0)
+               && ! restored.hasProjectPresetBarOverride (1, 0) && storedFixed.present && storedCustom.present,
+               "profile-override-revert-is-local");
+
+        auto invalidSaved = saved.createCopy();
+        invalidSaved.getChildWithName ("ProjectPresetOverrides").getChild (0).setProperty ("route", 900, nullptr);
+        check (restored.fromValueTree (invalidSaved) && ! restored.hasProjectPresetBarOverride (1, 0)
+               && restored.hasProjectPresetBarOverride (2, 0), "profile-override-invalid-route-loads-as-inherit");
+        saved.setProperty ("stateVersion", 4, nullptr);
+        const auto beforeLegacy = restored.getProjectPresetEditGeneration();
+        check (restored.fromValueTree (saved) && restored.getProjectPresetEditGeneration() > beforeLegacy
+               && ! restored.hasProjectPresetBarOverride (2, 0) && ! restored.hasProjectPresetBarOverride (3, 63)
+               && restored.getUiState().projectPresetId == 2 && restored.getSlot (0).preset == Preset::chirp
+               && restored.getSlot (0).xyMotion == manualXY, "profile-v4-load-clears-overrides-and-preserves-manual-and-xy");
+    }
+    {
         PluginStateModel trial;
         trial.setProjectPresetId (2);
         trial.setSlotPreset (3, PluginStateModel::ScratchPreset::backspin);

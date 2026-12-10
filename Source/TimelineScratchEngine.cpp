@@ -54,6 +54,7 @@ void TimelineScratchEngine::prepare (double rate, int, int channels)
     motionCandidateActive = false;
     stairCaptured = false;
     stairWindowSamples = stairSourceStartSerial = 0.0;
+    stairReadSerial = 0.0; stairRateMultiplier = 1.0; stairLastAttack = -1;
     forwardSourceEnded = false;
     forwardSourceHasSignal = false;
     backspinWrapSamples = backspinWrapProgress = 1;
@@ -216,6 +217,7 @@ void TimelineScratchEngine::beginBar (int bar, const Slot& slot, double quarters
     stairWindowSamples = juce::jmin ((double) historySamples - 4.0,
         juce::jmax (sampleRateHz * 0.1, activeDurationSamples * 0.34 + 4.0));
     stairSourceStartSerial = 0.0;
+    stairReadSerial = 0.0; stairRateMultiplier = 1.0; stairLastAttack = -1;
 }
 
 bool TimelineScratchEngine::beginStairCapture() noexcept
@@ -226,6 +228,13 @@ bool TimelineScratchEngine::beginStairCapture() noexcept
     if (! canRead (stairSourceStartSerial)
         || ! canRead (stairSourceStartSerial + stairWindowSamples - 1.0)) return false;
     stairCaptured = true;
+    if (activeSlot.customStairControls)
+    {
+        const auto speed = std::abs (activeSlot.speed - 1.0f) < 0.0001f ? 1.0f : activeSlot.speed;
+        const auto pitch = std::abs (activeSlot.pitch) < 0.0003f ? 0.0f : activeSlot.pitch;
+        stairRateMultiplier = (double) juce::jlimit (0.25f, 4.0f, speed)
+            * std::exp2 ((double) juce::jlimit (-12.0f, 12.0f, pitch) / 12.0);
+    }
     return true;
 }
 
@@ -430,12 +439,14 @@ float TimelineScratchEngine::wetSample (int channel, double barPhase, double qua
         const auto segmentPosition = (u - kStairAttackPhases[attack]) * activeDurationSamples;
         const auto segmentLength = (kStairAttackPhases[attack + 1] - kStairAttackPhases[attack])
             * activeDurationSamples;
-        const auto serial = stairSourceStartSerial + segmentPosition * kStairReadRates[attack];
+        const auto serial = activeSlot.customStairControls ? stairReadSerial
+            : stairSourceStartSerial + segmentPosition * kStairReadRates[attack];
         const auto seam = juce::jmin (sampleRateHz * kStairSeamSeconds, segmentLength * 0.25);
         const auto gate = seam > 0.0 ? juce::jlimit (0.0, 1.0,
             juce::jmin (segmentPosition, segmentLength - segmentPosition) / seam) : 1.0;
         diagnosticReadPosition = serial;
-        diagnosticReadRate = kStairReadRates[attack];
+        diagnosticReadRate = kStairReadRates[attack]
+            * (activeSlot.customStairControls ? stairRateMultiplier : 1.0);
         diagnosticGate = (float) gate;
         return read (history[(size_t) channel], serial) * (float) gate;
     }
@@ -656,6 +667,13 @@ void TimelineScratchEngine::process (juce::AudioBuffer<float>& buffer, const Tra
         const auto changedBar = absoluteSchedule.enabled() ? absoluteBar != activeAbsoluteBar : bar != activeBar;
         const auto& incomingSlot = absoluteSchedule.enabled() ? absoluteSchedule.slotAt (absoluteBar)
             : (bar >= 0 ? slots[(size_t) bar] : absoluteSchedule.slotAt (-1));
+        if (sampleIndex == 0 && ! changedBar && activeSlot.customStairControls
+            && incomingSlot.customStairControls && incomingSlot.preset == Preset::stairAccelerate)
+        {
+            activeSlot.speed = incomingSlot.speed;
+            activeSlot.pitch = incomingSlot.pitch;
+            activeSlot.depth = incomingSlot.depth;
+        }
         if (changedBar && bar >= 0)
         {
             if (wetRamp > 0.001f) waitingForDry = true;
@@ -730,6 +748,20 @@ void TimelineScratchEngine::process (juce::AudioBuffer<float>& buffer, const Tra
         diagnosticEffectPhase = activeDurationQuarters > 0.0 ? elapsedQuarters / activeDurationQuarters : 0.0;
         const auto effectActive = activeBar >= 0 && activeSlot.preset != Preset::off
             && elapsedQuarters < activeDurationQuarters;
+        if (effectActive && activeSlot.preset == Preset::stairAccelerate
+            && activeSlot.customStairControls && stairCaptured)
+        {
+            const auto u = juce::jlimit (0.0, 1.0, elapsedQuarters / activeDurationQuarters);
+            int attack = 0;
+            while (attack < 3 && u >= kStairAttackPhases[attack + 1]) ++attack;
+            if (attack != stairLastAttack)
+            {
+                stairLastAttack = attack;
+                stairReadSerial = stairSourceStartSerial
+                    + (u - kStairAttackPhases[attack]) * activeDurationSamples
+                      * kStairReadRates[attack] * stairRateMultiplier;
+            }
+        }
         if (effectActive && ! waitingForDry && ! (activeSlot.preset == Preset::forwardCut && forwardSourceEnded))
         {
             if (activeSlot.preset == Preset::forwardCut) beginForwardCutCapture();
@@ -746,8 +778,14 @@ void TimelineScratchEngine::process (juce::AudioBuffer<float>& buffer, const Tra
             && activeDurationSamples > 0.0
             && elapsedQuarters / activeDurationQuarters
                 >= 1.0 - sampleRateHz * kWetRampSeconds / activeDurationSamples;
+        const auto stairSafeToFade = ! activeSlot.customStairControls || ! stairCaptured
+            || (canRead (stairReadSerial)
+                && canRead (stairReadSerial + sampleRateHz * kWetRampSeconds
+                            * kStairReadRates[juce::jlimit (0, 3, stairLastAttack)]
+                            * juce::jmax (1.0, stairRateMultiplier)));
         const auto targetWet = effectActive && ! waitingForDry && ! sourceEnded
-            && ! stairRelease && isWetReady() ? 1.0f : 0.0f;
+            && ! stairRelease && isWetReady()
+            && stairSafeToFade ? 1.0f : 0.0f;
         wetRamp += juce::jlimit (-rampStep, rampStep, targetWet - wetRamp);
 
         if (waitingForDry && wetRamp <= 0.0f && bar >= 0)
@@ -869,6 +907,17 @@ void TimelineScratchEngine::process (juce::AudioBuffer<float>& buffer, const Tra
         // the elapsed BAR phase rather than restarting at zero.
         if (motionPreset && effectActive && ! motionSourceEnded)
             motionPhase = std::fmod (motionPhase + 1.0, juce::jmax (1.0, motionCycleSamples));
+        if (effectActive && activeSlot.preset == Preset::stairAccelerate
+            && activeSlot.customStairControls && stairCaptured && stairLastAttack >= 0)
+        {
+            const auto speed = std::abs (activeSlot.speed - 1.0f) < 0.0001f ? 1.0f : activeSlot.speed;
+            const auto pitch = std::abs (activeSlot.pitch) < 0.0003f ? 0.0f : activeSlot.pitch;
+            const auto target = (double) juce::jlimit (0.25f, 4.0f, speed)
+                * std::exp2 ((double) juce::jlimit (-12.0f, 12.0f, pitch) / 12.0);
+            const auto step = 8.0 / juce::jmax (1.0, sampleRateHz * 0.003);
+            stairRateMultiplier += juce::jlimit (-step, step, target - stairRateMultiplier);
+            stairReadSerial += kStairReadRates[stairLastAttack] * stairRateMultiplier;
+        }
         ++writeSerial;
     }
 }

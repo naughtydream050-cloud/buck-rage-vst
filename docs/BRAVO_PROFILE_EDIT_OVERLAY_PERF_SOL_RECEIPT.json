@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "approved_by": "Sol",
+  "approval_record": "Sol CRITICAL review approved Plan SHA 16A2BE0CD05AFE22A38DC1C41A6FBA838A44EC7DE0087D8ECAF372F94FFA3825 and final AC SHA DE309011FB24B8482C34C4AD000926292A90B54C3B00B4ECB76284B12C1B614B; performance-validator packet scope explicitly accepted.",
+  "task_id": "toyotomi-bravo-profile-overlay-performance-001",
+  "task_class": "CRITICAL",
+  "risk_class": "realtime-dsp",
+  "repo_path": "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority",
+  "base_commit": "3ab7213051c59ad3470b5d49119217594e49c008",
+  "plan_path": "docs/BRAVO_PROFILE_EDIT_OVERLAY_PLAN.md",
+  "criteria_path": "docs/BRAVO_PROFILE_EDIT_OVERLAY_AC.json",
+  "task_spec_path": "docs/BRAVO_PROFILE_EDIT_OVERLAY_PERF_TASK.md",
+  "task_spec_sha256": "0996342BE5D5910D2409BBE33462A179D17DE26B0C5A1F5537724B6507FD22AB",
+  "plan_sha256": "16A2BE0CD05AFE22A38DC1C41A6FBA838A44EC7DE0087D8ECAF372F94FFA3825",
+  "criteria_sha256": "DE309011FB24B8482C34C4AD000926292A90B54C3B00B4ECB76284B12C1B614B",
+  "allowed_paths": ["scripts/bravo-profile-overlay-performance.mjs", "tests/bravo-profile-overlay-performance-validator.test.mjs"],
+  "verification_command": ["git", "-C", "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority", "diff", "--check"]
+}

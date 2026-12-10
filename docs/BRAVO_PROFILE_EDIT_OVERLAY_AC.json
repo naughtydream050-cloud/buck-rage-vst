@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "approvedBy": "Sol",
+  "approvedPlanSha256": "16A2BE0CD05AFE22A38DC1C41A6FBA838A44EC7DE0087D8ECAF372F94FFA3825",
+  "criteria": [
+    {"id":"AC-01","requirement":"With zero overrides, BRAVO 1/2/PATTERN schedules and rendered output match their existing baseline.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-02","requirement":"Overrides are isolated per project profile and BAR; unrelated bars and profiles remain unchanged.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiStateTests_artefacts/Release/ToyotomiHideyoshiStateTests.exe"]},
+    {"id":"AC-03","requirement":"Editing a selected BAR under a BRAVO profile audibly replaces only that BAR while the profile remains active.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-04","requirement":"Preset, LENGTH and DEPTH show/edit effective slots; SPEED/PITCH on inherited fixed BRAVO stair are unavailable; explicitly choosing CUSTOM Stair creates the approved editable CUSTOM route.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-05","requirement":"Explicit OFF override is dry, while absent override inherits the exact BRAVO profile slot.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-06","requirement":"Revert-to-profile removes only the selected override and restores its exact source profile effect.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-07","requirement":"Init remains a non-destructive manual map; switching Init/profiles preserves manual state and profile overrides.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiStateTests_artefacts/Release/ToyotomiHideyoshiStateTests.exe"]},
+    {"id":"AC-08","requirement":"Overrides cover BAR 1-64 only; BAR 65+ retains current absolute engine schedule and legacy modulo-64 mix metadata exactly, with no override leakage.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-09","requirement":"For BAR 1-64, engine scheduling and mix depth/active metadata use the same effective slot; the current BAR keeps its coherent old slot/mix until the next BAR boundary.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-10","requirement":"BAR MAP and controls show values for the next entry; a pending edit on the currently sounding BAR has an amber mini-cell marker without moving assets or controls.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-11","requirement":"Async menu completion validates edit-generation, project profile and BAR; changing away and back rejects the stale result.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-12","requirement":"XY priority and stored trajectories remain unchanged; XY CLEAR/RESET VIEW never clears DSP overrides.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-13","requirement":"Versioned state round-trips explicit presence and route identity per profile/BAR; legacy states load with zero overrides and preserve manual/XY data; invalid values fail safely.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiStateTests_artefacts/Release/ToyotomiHideyoshiStateTests.exe"]},
+    {"id":"AC-14","requirement":"DSP remains finite/stereo-safe with unchanged bypass, DEPTH-zero behavior, 1024-sample latency, and no forbidden audio-thread work.","check":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"AC-15","requirement":"Existing XY engine regressions pass, and two fresh same-source-commit 18-condition performance runs at 44.1/48/96 kHz fixed/variable blocks both satisfy the existing p99/max limits. Retain all measurements and bind both evidence manifests to the reviewed source commit.","check":["node","scripts/bravo-profile-overlay-performance.mjs","--run","D:/Development/CI_RELAY/Toyotomi-profile-overlay/perf-run-1.json","--run","D:/Development/CI_RELAY/Toyotomi-profile-overlay/perf-run-2.json"]},
+    {"id":"AC-16","requirement":"The deterministic fail-closed plan-compliance protocol test passes. Current-source CI, artifact hashes, Jev AC results, Sol final receipt, promotion, and D-copy verification are evaluated by the independent release process, not recursively by this criterion.","check":["node","--test","D:/Development/_CODEX_TOOLS/ox-worker/tests/plan-compliance-gate.test.mjs"]}
+  ],
+  "deterministicTests": [
+    {"id":"state-model","command":["build-toyotomi-hideyoshi/ToyotomiHideyoshiStateTests_artefacts/Release/ToyotomiHideyoshiStateTests.exe"]},
+    {"id":"scratch-engine","command":["build-toyotomi-hideyoshi/ToyotomiHideyoshiScratchEngineTests_artefacts/Release/ToyotomiHideyoshiScratchEngineTests.exe"]},
+    {"id":"runtime-smoke","command":["build-toyotomi-hideyoshi/ToyotomiHideyoshiRuntimeSmoke_artefacts/Release/ToyotomiHideyoshiRuntimeSmoke.exe"]},
+    {"id":"xy-engine-regression","command":["build-toyotomi-hideyoshi/ToyotomiHideyoshiXYEngineTests_artefacts/Release/ToyotomiHideyoshiXYEngineTests.exe"]},
+    {"id":"overlay-performance-evidence-validator","command":["node","--test","tests/bravo-profile-overlay-performance-validator.test.mjs"]}
+  ]
+}
+
