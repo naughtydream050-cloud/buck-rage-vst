@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "approved_by": "Sol",
+  "approval_record": "Codex CRITICAL review of the unchanged approved BRAVO overlay Plan and 16 AC at HEAD 55e46ae. This receipt authorizes only an additive AC-12 Runtime Smoke regression assertion; it does not approve product code, CI outcomes or release.",
+  "task_id": "toyotomi-bravo-overlay-ac12-test-001",
+  "task_class": "CRITICAL",
+  "risk_class": "realtime-dsp",
+  "repo_path": "D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority",
+  "base_commit": "55e46ae03f6dc58d5507ebe3faadc41f06d8e579",
+  "plan_path": "docs/BRAVO_PROFILE_EDIT_OVERLAY_PLAN.md",
+  "criteria_path": "docs/BRAVO_PROFILE_EDIT_OVERLAY_AC.json",
+  "task_spec_path": "docs/BRAVO_OVERLAY_AC12_TEST_TASK.md",
+  "task_spec_sha256": "68F706D829E8209210B949F593ADE4C8501BBCC553BEC806750D1E7E49BE96AA",
+  "plan_sha256": "16A2BE0CD05AFE22A38DC1C41A6FBA838A44EC7DE0087D8ECAF372F94FFA3825",
+  "criteria_sha256": "DE309011FB24B8482C34C4AD000926292A90B54C3B00B4ECB76284B12C1B614B",
+  "allowed_paths": ["tests/RuntimeSmokeTests.cpp"],
+  "verification_command": ["git","-C","D:\\Development\\RAZOR_FACE_COMPANY\\01_PLUGINS\\worktrees\\toyotomi-xy-preset-priority","diff","--check"]
+}

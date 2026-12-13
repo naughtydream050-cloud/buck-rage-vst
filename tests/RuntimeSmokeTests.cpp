@@ -2461,6 +2461,25 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    && cropsDiffer (overriddenProfileUi, revertedProfileUi, { 836, 100, 84, 64 }),
                    "bravo-profile-edit-overrides-bar-and-inherit-preserves-init-state");
 
+    // AC-12: UI XY operations change only the manual trajectory, not the
+    // active BRAVO profile's explicit override.
+    PluginStateModel::TimelineSlot xyIsolationOverride;
+    xyIsolationOverride.preset = PluginStateModel::ScratchPreset::forwardCut;
+    const auto xyIsolationStored = state.setProjectPresetBarOverride (1, 0, xyIsolationOverride);
+    state.beginSlotXYMotion (0, 0.2f, 0.7f);
+    state.appendSlotXYMotion (0, 0.8f, 0.3f, 0.25);
+    const auto xyBeforeReset = state.getSlot (0).xyMotion;
+    editor->debugClickAt (GeneratedLayout::xyResetViewBounds().getCentre());
+    const auto resetKeepsOverrideAndMotion = state.hasProjectPresetBarOverride (1, 0)
+        && state.getSlot (0).xyMotion == xyBeforeReset
+        && state.getSlot (0).currentX == 0.5f && state.getSlot (0).currentY == 0.5f;
+    editor->debugClickAt (GeneratedLayout::xyClearBounds().getCentre());
+    pass &= check (xyIsolationStored && resetKeepsOverrideAndMotion
+                   && state.hasProjectPresetBarOverride (1, 0)
+                   && ! state.getSlot (0).xyMotionExists && state.getSlot (0).xyMotion.empty(),
+                   "bravo-profile-override-survives-xy-reset-view-and-clear");
+    state.clearProjectPresetBarOverride (1, 0);
+
     ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference, dryReference,
                                    overlayReference, overlayOff, overlayDryReference;
     customProcessor.prepareToPlay (48000.0, 512);
