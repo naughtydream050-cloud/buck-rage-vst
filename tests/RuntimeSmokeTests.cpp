@@ -63,6 +63,11 @@ public:
         return processor.xyEngine.getState (0);
     }
 
+    static TimelineScratchEngine::Slot getLatchedOverlaySlot (const ToyotomiHideyoshiAudioProcessor& processor) noexcept
+    {
+        return processor.latchedOverlaySlot;
+    }
+
     static int getOfflineXyFrames (const ToyotomiHideyoshiAudioProcessor& processor) noexcept
     {
         return processor.xyEngine.getMaxFramesPerBar();
@@ -2478,6 +2483,48 @@ bool testCustomEffectMenuRoutingAndBarCapture()
                    && state.hasProjectPresetBarOverride (1, 0)
                    && ! state.getSlot (0).xyMotionExists && state.getSlot (0).xyMotion.empty(),
                    "bravo-profile-override-survives-xy-reset-view-and-clear");
+    state.clearProjectPresetBarOverride (1, 0);
+
+    // AC-09/10: an edit to the sounding BAR stays pending until that BAR is
+    // entered again; the audible slot and the mini-cell marker share the latch.
+    TestPlayHead overlayLatchHead;
+    processor.setPlayHead (&overlayLatchHead);
+    juce::AudioBuffer<float> overlayLatchAudio (2, 512);
+    juce::MidiBuffer overlayLatchMidi;
+    overlayLatchHead.set (true, 0.0, 120.0, 4, 4, 0);
+    overlayLatchAudio.clear();
+    processor.processBlock (overlayLatchAudio, overlayLatchMidi);
+    const auto latchedBeforeEdit = RuntimeSmokeTestAccess::getLatchedOverlaySlot (processor);
+    const auto beforePendingUi = render (*editor);
+    PluginStateModel::TimelineSlot pendingOverride;
+    pendingOverride.preset = PluginStateModel::ScratchPreset::forwardCut;
+    pendingOverride.depth = 0.25f;
+    const auto pendingStored = state.setProjectPresetBarOverride (1, 0, pendingOverride);
+    const auto latchedDuringEdit = RuntimeSmokeTestAccess::getLatchedOverlaySlot (processor);
+    const auto pendingUi = render (*editor);
+    const auto pendingNow = processor.isProjectPresetBarEditPending (1, 0,
+        state.getProjectPresetBarOverride (1, 0).slot);
+    overlayLatchHead.set (true, 4.0, 120.0, 4, 4, 96000);
+    overlayLatchAudio.clear();
+    processor.processBlock (overlayLatchAudio, overlayLatchMidi);
+    overlayLatchHead.set (true, 0.0, 120.0, 4, 4, 0);
+    overlayLatchAudio.clear();
+    processor.processBlock (overlayLatchAudio, overlayLatchMidi);
+    const auto latchedAfterReentry = RuntimeSmokeTestAccess::getLatchedOverlaySlot (processor);
+    const auto afterPendingUi = render (*editor);
+    const auto pendingAfterReentry = processor.isProjectPresetBarEditPending (1, 0,
+        state.getProjectPresetBarOverride (1, 0).slot);
+    const juce::Rectangle<int> pendingMarkerBounds { 307, 141, 6, 6 };
+    pass &= check (pendingStored && processor.getCurrentTimelineSlot() == 0
+                   && latchedDuringEdit.preset == latchedBeforeEdit.preset
+                   && std::abs (latchedDuringEdit.depth - latchedBeforeEdit.depth) < 1.0e-6f
+                   && latchedAfterReentry.preset == TimelineScratchEngine::Preset::forwardCut
+                   && std::abs (latchedAfterReentry.depth - 0.25f) < 1.0e-3f
+                   && pendingNow && ! pendingAfterReentry
+                   && cropsDiffer (beforePendingUi, pendingUi, pendingMarkerBounds)
+                   && ! cropsDiffer (beforePendingUi, afterPendingUi, pendingMarkerBounds),
+                   "bravo-profile-edit-latches-slot-and-pending-marker-at-next-bar-entry");
+    processor.setPlayHead (nullptr);
     state.clearProjectPresetBarOverride (1, 0);
 
     ToyotomiHideyoshiAudioProcessor customProcessor, approvedStairReference, dryReference,
